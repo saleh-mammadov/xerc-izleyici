@@ -1,17 +1,35 @@
 package app.xercizleyici.ui.onboarding
 
-import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import app.xercizleyici.R
-import app.xercizleyici.ui.nav.PlaceholderScreen
+import app.xercizleyici.graph
 import app.xercizleyici.ui.nav.Routes
 
-/** Stub: replaced by the onboarding screen task. */
-@Suppress("UNUSED_PARAMETER")
 fun NavGraphBuilder.onboardingGraph(nav: NavController) {
     composable(Routes.ONBOARDING) {
-        PlaceholderScreen(stringResource(R.string.stub_onboarding))
+        val context = LocalContext.current
+        val vm: OnboardingViewModel = viewModel(factory = OnboardingViewModel.factory { context.graph.budget })
+        val state by vm.state.collectAsStateWithLifecycle()
+        LaunchedEffect(state.started) {
+            if (state.started) {
+                nav.navigate(Routes.setup(1)) {
+                    popUpTo(Routes.ONBOARDING) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+        }
+        OnboardingScreen(
+            state = state,
+            onKey = vm::onKey,
+            onBackspace = vm::onBackspace,
+            onPreset = vm::onPreset,
+            onStart = vm::start,
+        )
     }
 }

@@ -56,37 +56,28 @@ class AppLock(
     }
 }
 
-/** Shows the system BiometricPrompt (fingerprint, falling back to the phone PIN/pattern/password). */
-object AppLockPrompt {
-    private const val TAG = "AppLockPrompt"
+/**
+ * The system BiometricPrompt (fingerprint, falling back to the phone PIN/pattern/password). Create it in
+ * `onCreate` so the prompt reconnects to the new activity after a configuration change.
+ */
+class AppLockPrompt(activity: FragmentActivity, onSuccess: () -> Unit) {
+    private val prompt = BiometricPrompt(
+        activity,
+        ContextCompat.getMainExecutor(activity),
+        object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                onSuccess()
+            }
 
-    /** False when the phone has no screen lock, so there is nothing to authenticate with. */
-    fun canAuthenticate(context: Context): Boolean {
-        val km = context.getSystemService(KeyguardManager::class.java) ?: return false
-        return km.isDeviceSecure
-    }
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                // Stay locked; "Kilidi aç" shows the prompt again.
+                Log.w(TAG, "Authentication error $errorCode")
+            }
+        },
+    )
 
-    fun show(
-        activity: FragmentActivity,
-        title: String,
-        subtitle: String,
-        onSuccess: () -> Unit,
-    ) {
+    fun show(title: String, subtitle: String) {
         try {
-            val prompt = BiometricPrompt(
-                activity,
-                ContextCompat.getMainExecutor(activity),
-                object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        onSuccess()
-                    }
-
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        // Stay locked; "Kilidi aç" shows the prompt again.
-                        Log.w(TAG, "Authentication error $errorCode")
-                    }
-                },
-            )
             val builder = BiometricPrompt.PromptInfo.Builder()
                 .setTitle(title)
                 .setSubtitle(subtitle)
@@ -99,6 +90,16 @@ object AppLockPrompt {
             prompt.authenticate(builder.build())
         } catch (e: Exception) {
             Log.w(TAG, "BiometricPrompt failed", e)
+        }
+    }
+
+    companion object {
+        private const val TAG = "AppLockPrompt"
+
+        /** False when the phone has no screen lock, so there is nothing to authenticate with. */
+        fun canAuthenticate(context: Context): Boolean {
+            val km = context.getSystemService(KeyguardManager::class.java) ?: return false
+            return km.isDeviceSecure
         }
     }
 }

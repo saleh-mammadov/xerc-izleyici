@@ -33,4 +33,29 @@
     <string name="stub_settings">Ayarlar</string>
     <string name="cash_entry_label">Nağd xərc</string>
     <string name="entry_close">Bağla</string>
+    <!-- Plan 2 Task 7: onboarding, setup guide, lock -->
+    <string name="onboarding_currency">AZN (₼)</string>
+    <string name="onboarding_title">Aylıq büdcəni daxil et</string>
+    <string name="onboarding_body">Bu ayın xərcləri bu məbləğdən çıxılacaq. İstənilən vaxt ayarlardan dəyişə bilərsən.</string>
+    <string name="onboarding_amount_label">Aylıq büdcə məbləği</string>
+    <string name="onboarding_start">Başla</string>
+    <string name="onboarding_save_failed">Büdcə saxlanmadı, yenidən cəhd et</string>
+    <string name="setup_step_counter">Addım %1$d / %2$d</string>
+    <string name="setup_open_settings">Ayarlara keç</string>
+    <string name="setup_later">Sonra</string>
+    <string name="setup_settings_failed">Ayarlar açılmadı</string>
+    <string name="setup1_title">Bildiriş girişinə icazə ver</string>
+    <string name="setup1_body">Google Wallet ödəniş bildirişlərini oxumaqla xərclərin avtomatik qeydə alınacaq — əl ilə yazmağa ehtiyac qalmayacaq.</string>
+    <string name="setup1_privacy">Məlumatlar yalnız cihazında saxlanılır və heç bir serverə göndərilmir.</string>
+    <string name="setup2_title">Batareya məhdudiyyətini söndür</string>
+    <string name="setup2_body">Avtomatik qeydin dayanmaması üçün tətbiqi Samsung "Sleeping apps" siyahısından çıxar və arxa plan işləməsinə icazə ver.</string>
+    <string name="setup2_samsung_title">Samsung cihazlarda yol:</string>
+    <string name="setup2_samsung_path">Ayarlar → Batareya → Arxa plan istifadə limitləri → Yuxuda olan tətbiqlər</string>
+    <string name="setup3_title">Xatırlatma və büdcə bildirişləri</string>
+    <string name="setup3_body" formatted="false">Büdcənin 80%-i xərcləndikdə, abunəlik günü yaxınlaşdıqda və axşam nağd xərc xatırlatmaları üçün bildirişlərə icazə ver.</string>
+    <string name="setup3_allow">İcazə ver</string>
+    <string name="setup3_finish">Bitir</string>
+    <string name="lock_title">Xərc izləyici kilidlidir</string>
+    <string name="lock_body">Davam etmək üçün barmaq izini təsdiqlə</string>
+    <string name="lock_unlock">Kilidi aç</string>
 </resources>

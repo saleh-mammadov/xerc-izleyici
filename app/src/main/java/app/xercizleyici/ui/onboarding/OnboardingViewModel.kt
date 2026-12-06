@@ -23,6 +23,7 @@ data class OnboardingUiState(
     val saving: Boolean = false,
     /** Budget saved: the screen moves on to setup step 1. */
     val started: Boolean = false,
+    val saveFailed: Boolean = false,
 ) {
     val canStart: Boolean get() = (amountMinor ?: 0L) > 0L && !saving && !started
     val hasOperator: Boolean get() = input.drop(1).any { it == '+' || it == '-' }
@@ -46,14 +47,14 @@ class OnboardingViewModel(private val budget: BudgetRepository) : ViewModel() {
         val s = _state.value
         val amount = s.amountMinor ?: return
         if (!s.canStart) return
-        _state.update { it.copy(saving = true) }
+        _state.update { it.copy(saving = true, saveFailed = false) }
         viewModelScope.launch {
             try {
                 budget.setInitialBudget(amount)
                 _state.update { it.copy(saving = false, started = true) }
             } catch (e: Exception) {
                 Log.w(TAG, "Initial budget not saved", e)
-                _state.update { it.copy(saving = false) }
+                _state.update { it.copy(saving = false, saveFailed = true) }
             }
         }
     }
