@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -117,6 +118,7 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
         .flatMapLatest { (date, startDay) ->
             sources.observePeriodContaining(date).mapLatest { p -> monthContext(p, date, startDay) }
         }
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
     private val chipData: Flow<ChipData> = combine(month, chip) { m, c -> m to c }
         .flatMapLatest { (m, c) ->
@@ -149,8 +151,10 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
         selected.value = if (key == null || key == REMAINING_KEY || key == selected.value) null else key
     }
 
+    /** Called on every resume: re-reads notification access and creates a new period after a month change. */
     fun refreshListener() {
         listenerEnabled.value = sources.listenerEnabled()
+        if (ready.value) viewModelScope.launch { runCatching { sources.ensureCurrentPeriod() } }
     }
 
     fun previousMonth() = viewModelScope.launch {
