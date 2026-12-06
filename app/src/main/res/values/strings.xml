@@ -31,4 +31,6 @@
     <string name="stub_subscription_edit">Abunəlik</string>
     <string name="stub_categories">Kateqoriyalar</string>
     <string name="stub_settings">Ayarlar</string>
+    <string name="cash_entry_label">Nağd xərc</string>
+    <string name="entry_close">Bağla</string>
 </resources>

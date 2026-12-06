@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_cash_entry"
+        android:shortcutId="cash"
+        android:shortcutLongLabel="@string/cash_entry_label"
+        android:shortcutShortLabel="@string/cash_entry_label">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="app.xercizleyici.ui.entry.QuickEntryAlias"
+            android:targetPackage="app.xercizleyici" />
+    </shortcut>
+</shortcuts>
