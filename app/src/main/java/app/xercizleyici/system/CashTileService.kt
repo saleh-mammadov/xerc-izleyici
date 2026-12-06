@@ -11,9 +11,9 @@ import app.xercizleyici.ui.entry.QuickEntryActivity
 /** Quick Settings tile "Nağd xərc": opens the cash entry form and collapses the shade. */
 class CashTileService : TileService() {
 
-    /** API 34+ launch path; replaceable in tests because the framework call is final. */
+    /** Test hook for the API 34+ path: the framework call is final and unshadowed by Robolectric. */
     @VisibleForTesting
-    internal var collapseAndStart: (PendingIntent) -> Unit = { startActivityAndCollapse(it) }
+    internal var collapseAndStart: ((PendingIntent) -> Unit)? = null
 
     override fun onStartListening() {
         super.onStartListening()
@@ -37,9 +37,9 @@ class CashTileService : TileService() {
                 intent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            collapseAndStart(pending)
+            collapseAndStart?.invoke(pending) ?: startActivityAndCollapse(pending)
         } else {
-            @Suppress("DEPRECATION")
+            @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
             startActivityAndCollapse(intent)
         }
     }

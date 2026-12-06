@@ -8,7 +8,7 @@
         android:shortcutShortLabel="@string/cash_entry_label">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetClass="app.xercizleyici.ui.entry.QuickEntryActivity"
+            android:targetClass="app.xercizleyici.ui.entry.QuickEntryAlias"
             android:targetPackage="app.xercizleyici" />
     </shortcut>
 </shortcuts>
