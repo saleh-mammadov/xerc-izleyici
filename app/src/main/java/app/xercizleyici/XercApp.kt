@@ -4,9 +4,16 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import app.xercizleyici.notify.Channels
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class XercApp : Application() {
     lateinit var graph: AppGraph
+
+    /** Process-wide scope for fire-and-forget background work. */
+    val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
@@ -15,6 +22,13 @@ class XercApp : Application() {
             Channels.createAll(this)
         } catch (e: Exception) {
             Log.w(TAG, "Notification channels not created", e)
+        }
+        appScope.launch {
+            try {
+                graph.categories.ensureSeeded()
+            } catch (e: Exception) {
+                Log.w(TAG, "Category seeding failed", e)
+            }
         }
     }
 
