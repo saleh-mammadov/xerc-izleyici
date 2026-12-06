@@ -57,6 +57,17 @@ data class EntryUiState(
     /** Saved (or deleted elsewhere): the host closes the form. */
     val saved: Boolean = false,
 ) {
+    /**
+     * Error shown under the amount: after a rejected save, or live for a finished calculation
+     * (`5-7`) whose result is not positive. Plain typing such as `0,` does not flash the error.
+     */
+    val amountInvalid: Boolean
+        get() = showError || (
+            expression.lastOrNull()?.isDigit() == true &&
+                expression.drop(1).any { it == '+' || it == '-' } &&
+                (resultMinor ?: 0L) <= 0L
+            )
+
     val canSave: Boolean
         get() = !loading && !saving && !saved && (resultMinor ?: 0L) > 0L && selectedCategoryId != null
 }

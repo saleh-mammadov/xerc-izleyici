@@ -120,6 +120,7 @@ class EntryViewModelTest {
         vm.state.first { it.categories.isNotEmpty() }
         "5-7".forEach(vm::onKey)
         assertFalse(vm.state.value.canSave)
+        assertTrue(vm.state.value.amountInvalid)
         vm.save().join()
         assertTrue(vm.state.value.showError)
         assertFalse(vm.state.value.saved)
