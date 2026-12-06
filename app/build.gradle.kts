@@ -33,6 +33,12 @@ android {
         buildConfig = true
     }
 
+    sourceSets {
+        // Exported Room schemas for MigrationTestHelper. Robolectric unit tests only see the
+        // variant's merged assets (not test-source-set assets), so add them to debug only.
+        getByName("debug").assets.directories.add("$projectDir/schemas")
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
