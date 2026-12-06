@@ -54,8 +54,10 @@ data class EntryUiState(
     val tagInput: String = "",
     val tagSuggestions: List<String> = emptyList(),
     val saving: Boolean = false,
-    /** Saved (or deleted elsewhere): the host closes the form. */
+    /** Saved: the host vibrates briefly and closes the form. */
     val saved: Boolean = false,
+    /** Edit mode: the expense no longer exists; the host closes the form without feedback. */
+    val missing: Boolean = false,
 ) {
     /**
      * Error shown under the amount: after a rejected save, or live for a finished calculation
@@ -69,7 +71,7 @@ data class EntryUiState(
             )
 
     val canSave: Boolean
-        get() = !loading && !saving && !saved && (resultMinor ?: 0L) > 0L && selectedCategoryId != null
+        get() = !loading && !saving && !saved && !missing && (resultMinor ?: 0L) > 0L && selectedCategoryId != null
 }
 
 /**
@@ -125,7 +127,7 @@ class EntryViewModel(
         val loaded = loadExpense(id)
         original = loaded
         if (loaded == null) {
-            _state.update { it.copy(loading = false, saved = true) } // gone: close the form
+            _state.update { it.copy(loading = false, missing = true) }
             return
         }
         val e = loaded.expense
@@ -286,7 +288,7 @@ class EntryViewModel(
             _state.update { it.copy(showError = amount == null || amount <= 0) }
             return Job().apply { complete() }
         }
-        if (s.saving || s.saved || s.loading) return Job().apply { complete() }
+        if (s.saving || s.saved || s.loading || s.missing) return Job().apply { complete() }
         val tagNames = TagRepository.normalizeAll(s.tags + s.tagInput)
         val note = s.note.trim().takeIf { it.isNotEmpty() }
         val at = occurredAt(s.date)

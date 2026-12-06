@@ -78,7 +78,10 @@
     <string name="category_back">Geri</string>
     <string name="category_add">Xərc əlavə et</string>
     <string name="category_spent_period">Bu ay xərclənən</string>
-    <string name="category_count">%1$d əməliyyat</string>
+    <plurals name="category_count">
+        <item quantity="one">%1$d əməliyyat</item>
+        <item quantity="other">%1$d əməliyyat</item>
+    </plurals>
     <string name="category_tap_to_edit">Redaktə üçün toxun</string>
     <string name="category_empty">Bu dövrdə xərc yoxdur</string>
     <string name="category_deleted">Xərc silindi</string>

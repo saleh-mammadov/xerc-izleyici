@@ -68,6 +68,7 @@ fun EntryScreen(vm: EntryViewModel, onDone: () -> Unit) {
             onDone()
         }
     }
+    LaunchedEffect(state.missing) { if (state.missing) onDone() }
     var pickingDate by rememberSaveable { mutableStateOf(false) }
 
     Column(

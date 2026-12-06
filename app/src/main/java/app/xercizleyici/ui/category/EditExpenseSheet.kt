@@ -102,6 +102,7 @@ fun EditExpenseSheet(expenseId: Long, onDismiss: () -> Unit, onDelete: (Long) ->
             onDismiss()
         }
     }
+    LaunchedEffect(state.missing) { if (state.missing) onDismiss() }
     var pickingDate by rememberSaveable { mutableStateOf(false) }
 
     ModalBottomSheet(

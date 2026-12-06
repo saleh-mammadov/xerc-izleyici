@@ -107,12 +107,14 @@ internal fun PillChip(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             leading?.invoke()
-            Text(
-                text,
-                style = KitText.LabelLg,
-                color = if (selected) XercColors.TextPrimary else XercColors.TextSecondary,
-                maxLines = 1,
-            )
+            if (text.isNotEmpty()) {
+                Text(
+                    text,
+                    style = KitText.LabelLg,
+                    color = if (selected) XercColors.TextPrimary else XercColors.TextSecondary,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

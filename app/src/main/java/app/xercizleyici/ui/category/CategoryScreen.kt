@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -225,7 +226,7 @@ private fun Summary(totalMinor: Long, count: Int) {
                 MoneyText(totalMinor, XercColors.TextPrimary, KitText.DisplayMd.copy(fontSize = 32.sp, lineHeight = 40.sp))
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(stringResource(R.string.category_count, count), style = KitText.LabelLg.copy(fontWeight = FontWeight.Normal), color = XercColors.TextSecondary)
+                Text(pluralStringResource(R.plurals.category_count, count, count), style = KitText.LabelLg.copy(fontWeight = FontWeight.Normal), color = XercColors.TextSecondary)
                 Text(stringResource(R.string.category_tap_to_edit), style = KitText.LabelLg.copy(fontWeight = FontWeight.Normal), color = XercColors.TextSecondary)
             }
         }
