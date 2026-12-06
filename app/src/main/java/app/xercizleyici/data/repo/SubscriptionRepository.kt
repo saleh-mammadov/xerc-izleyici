@@ -29,9 +29,18 @@ class SubscriptionRepository(
 
     suspend fun get(id: Long): Subscription? = dao.getById(id)
 
-    /** Inserts or updates (by id); the name is trimmed and the day clamped to 1–31. Returns the id. */
+    /**
+     * Inserts or updates (by id); the name is trimmed and the day clamped to 1–31. Returns the id.
+     * A subscription that was never charged starts from its next due date: if this month's due date
+     * is today or earlier it is marked as already charged (the user has usually paid it already).
+     */
     suspend fun upsert(s: Subscription): Long {
-        val clean = s.copy(name = s.name.trim(), dayOfMonth = s.dayOfMonth.coerceIn(1, 31))
+        var clean = s.copy(name = s.name.trim(), dayOfMonth = s.dayOfMonth.coerceIn(1, 31))
+        if (clean.lastChargedEpochDay == null) {
+            val day = today()
+            val due = SubscriptionMatch.dueDate(YearMonth.from(day), clean.dayOfMonth)
+            if (!due.isAfter(day)) clean = clean.copy(lastChargedEpochDay = due.toEpochDay())
+        }
         val result = dao.upsert(clean)
         return if (clean.id != 0L) clean.id else result
     }
@@ -51,6 +60,7 @@ class SubscriptionRepository(
      * not been charged for it yet. A Wallet expense whose merchant matches the name (any amount)
      * within ±3 days of the due date, or an expense already linked to the subscription, counts as
      * the payment: the subscription is only marked charged. Returns the ids of inserted expenses.
+     * Only the current month is charged; months missed while the app did not run are not backfilled.
      */
     suspend fun chargeDue(): List<Long> = db.withTransaction {
         val day = today()

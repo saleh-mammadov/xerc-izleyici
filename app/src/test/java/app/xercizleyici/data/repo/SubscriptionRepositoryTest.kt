@@ -51,7 +51,9 @@ class SubscriptionRepositoryTest {
 
     @Test
     fun chargeDue_insertsOnce() = runTest {
+        today = LocalDate.of(2026, 12, 1)
         val id = repo.upsert(Subscription(name = " Spotify ", amountMinor = 999, dayOfMonth = 5))
+        today = LocalDate.of(2026, 12, 6)
 
         val first = repo.chargeDue()
         val second = repo.chargeDue()
@@ -103,7 +105,9 @@ class SubscriptionRepositoryTest {
                 createdAt = 1,
             ),
         )
+        today = LocalDate.of(2026, 12, 1)
         val id = repo.upsert(Subscription(name = "Spotify", amountMinor = 999, dayOfMonth = 5))
+        today = LocalDate.of(2026, 12, 6)
 
         assertTrue(repo.chargeDue().isEmpty())
         assertEquals(1, allExpenses().size)
@@ -123,10 +127,45 @@ class SubscriptionRepositoryTest {
                 createdAt = 1,
             ),
         )
+        today = LocalDate.of(2026, 12, 1)
         repo.upsert(Subscription(name = "Spotify", amountMinor = 999, dayOfMonth = 5))
+        today = LocalDate.of(2026, 12, 6)
 
         assertEquals(1, repo.chargeDue().size)
         assertEquals(2, allExpenses().size)
+    }
+
+    @Test
+    fun newSubscription_afterDueDay_startsNextMonth() = runTest {
+        // Added on 6 Dec with day 5: already paid this month, no surprise expense.
+        val id = repo.upsert(Subscription(name = "Spotify", amountMinor = 999, dayOfMonth = 5))
+        assertEquals(LocalDate.of(2026, 12, 5).toEpochDay(), repo.get(id)!!.lastChargedEpochDay)
+        assertTrue(repo.chargeDue().isEmpty())
+        assertTrue(allExpenses().isEmpty())
+
+        today = LocalDate.of(2027, 1, 5)
+        assertEquals(1, repo.chargeDue().size)
+        assertEquals(millis(LocalDate.of(2027, 1, 5)), allExpenses().single().occurredAt)
+    }
+
+    @Test
+    fun newSubscription_beforeDueDay_firstChargeOnDueDay() = runTest {
+        val id = repo.upsert(Subscription(name = "Netflix", amountMinor = 1_000, dayOfMonth = 10))
+        assertNull(repo.get(id)!!.lastChargedEpochDay)
+
+        today = LocalDate.of(2026, 12, 9)
+        assertTrue(repo.chargeDue().isEmpty())
+        today = LocalDate.of(2026, 12, 10)
+        assertEquals(1, repo.chargeDue().size)
+        assertEquals(millis(LocalDate.of(2026, 12, 10)), allExpenses().single().occurredAt)
+    }
+
+    @Test
+    fun edit_neverCharged_movedBeforeToday_startsNextMonth() = runTest {
+        val id = repo.upsert(Subscription(name = "Netflix", amountMinor = 1_000, dayOfMonth = 10))
+        repo.upsert(repo.get(id)!!.copy(dayOfMonth = 3))
+        assertEquals(LocalDate.of(2026, 12, 3).toEpochDay(), repo.get(id)!!.lastChargedEpochDay)
+        assertTrue(repo.chargeDue().isEmpty())
     }
 
     @Test
