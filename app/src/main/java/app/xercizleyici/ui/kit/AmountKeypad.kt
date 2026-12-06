@@ -46,15 +46,17 @@ fun AmountKeypad(
     onClear: (() -> Unit)? = null,
     backspaceDescription: String = "Sil",
     clearDescription: String = "Təmizlə",
+    plusDescription: String = "Üstəgəl",
+    minusDescription: String = "Çıx",
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(KeyGap)) {
         KeyRow {
             DigitKey('1', onKey); DigitKey('2', onKey); DigitKey('3', onKey)
-            OperatorKey("+") { onKey('+') }
+            OperatorKey("+", plusDescription) { onKey('+') }
         }
         KeyRow {
             DigitKey('4', onKey); DigitKey('5', onKey); DigitKey('6', onKey)
-            OperatorKey("−") { onKey('-') }
+            OperatorKey("−", minusDescription) { onKey('-') }
         }
         KeyRow {
             DigitKey('7', onKey); DigitKey('8', onKey); DigitKey('9', onKey)
@@ -87,8 +89,8 @@ private fun RowScope.DigitKey(char: Char, onKey: (Char) -> Unit, weight: Float =
 }
 
 @Composable
-private fun RowScope.OperatorKey(label: String, onClick: () -> Unit) {
-    Key(onClick = onClick, container = KitColors.SurfaceContainer) {
+private fun RowScope.OperatorKey(label: String, description: String, onClick: () -> Unit) {
+    Key(onClick = onClick, container = KitColors.SurfaceContainer, description = description) {
         Text(label, style = KitText.HeadlineMd, color = XercColors.Remaining)
     }
 }

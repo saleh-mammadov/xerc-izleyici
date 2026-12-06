@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.dp
 import app.xercizleyici.ui.theme.XercColors
 
 /**
- * Full-width tappable banner (Stitch `02-home`): leading icon and text tinted with [color] on a
- * dark fill tinted with [color], trailing chevron.
+ * Full-width tappable banner (Stitch `02-home`): white text; leading icon and trailing chevron
+ * in the accent [color] on a dark fill tinted with [color].
  */
 @Composable
 fun Banner(
@@ -52,7 +52,7 @@ fun Banner(
             if (icon != null) {
                 Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
             }
-            Text(text, style = KitText.LabelLg, color = color, modifier = Modifier.weight(1f))
+            Text(text, style = KitText.LabelLg, color = XercColors.TextPrimary, modifier = Modifier.weight(1f))
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
