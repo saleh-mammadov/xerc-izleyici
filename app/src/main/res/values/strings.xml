@@ -12,4 +12,23 @@
     <string name="capture_copy_nothing">Kopyalanacaq bildiriş yoxdur</string>
     <string name="capture_settings_failed">Ayarlar açılmadı</string>
     <string name="capture_empty">Hələ bildiriş yoxdur. Google Wallet ilə bir ödəniş et.</string>
+    <string name="nav_home">Ana səhifə</string>
+    <string name="nav_subscriptions">Abunəliklər</string>
+    <string name="nav_settings">Ayarlar</string>
+    <string name="channel_wallet">Wallet xərcləri</string>
+    <string name="channel_wallet_new">Yeni mağaza xərcləri</string>
+    <string name="channel_reminders">Xatırlatmalar</string>
+    <string name="channel_alerts">Büdcə xəbərdarlıqları</string>
+    <string name="channel_summary">Ay xülasəsi</string>
+    <string name="stub_onboarding">Başlanğıc</string>
+    <string name="stub_setup">Qurulum bələdçisi</string>
+    <string name="stub_home">Ana səhifə</string>
+    <string name="stub_category">Kateqoriya</string>
+    <string name="stub_review">Yoxlanmalı</string>
+    <string name="stub_debts">Borclar</string>
+    <string name="stub_tag">Teq</string>
+    <string name="stub_subscriptions">Abunəliklər</string>
+    <string name="stub_subscription_edit">Abunəlik</string>
+    <string name="stub_categories">Kateqoriyalar</string>
+    <string name="stub_settings">Ayarlar</string>
 </resources>
