@@ -3,21 +3,28 @@ package app.xercizleyici.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
-
-val XercBackground = Color(0xFF000000)
-val XercTextPrimary = Color(0xFFFFFFFF)
-val XercTextSecondary = Color(0xFF9C9C9C)
 
 private val XercColorScheme = darkColorScheme(
-    background = XercBackground,
-    surface = XercBackground,
-    onBackground = XercTextPrimary,
-    onSurface = XercTextPrimary,
-    onSurfaceVariant = XercTextSecondary,
+    primary = XercColors.PrimaryButton,
+    onPrimary = XercColors.OnPrimaryButton,
+    secondary = XercColors.Remaining,
+    onSecondary = XercColors.OnPrimaryButton,
+    error = XercColors.Spent,
+    onError = XercColors.OnPrimaryButton,
+    background = XercColors.Background,
+    onBackground = XercColors.TextPrimary,
+    surface = XercColors.Background,
+    onSurface = XercColors.TextPrimary,
+    surfaceVariant = XercColors.Surface,
+    onSurfaceVariant = XercColors.TextSecondary,
+    surfaceContainerLowest = XercColors.Background,
+    surfaceContainerLow = XercColors.Surface,
+    surfaceContainer = XercColors.Surface,
+    surfaceContainerHigh = XercColors.Surface,
+    surfaceContainerHighest = XercColors.Surface,
 )
 
 @Composable
 fun XercTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = XercColorScheme, content = content)
+    MaterialTheme(colorScheme = XercColorScheme, typography = XercTypography, content = content)
 }
