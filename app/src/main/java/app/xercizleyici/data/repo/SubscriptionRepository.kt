@@ -92,16 +92,18 @@ class SubscriptionRepository(
     }
 
     /**
-     * Amount of the most recent payment for [id] in the last [LOOKBACK_DAYS] days: an expense linked
-     * to it or a Wallet expense whose merchant matches its name. Null when there is none.
+     * Amount of the most recent Wallet payment for [id] in the last [LOOKBACK_DAYS] days (linked to it
+     * or with a merchant matching its name). Our own scheduled charges are ignored: they only repeat
+     * the saved amount. Null when there is none.
      */
     suspend fun latestPaymentAmount(id: Long): Long? {
         val sub = dao.getById(id) ?: return null
         val to = today().plusDays(1).startMillis()
         val from = today().minusDays(LOOKBACK_DAYS).startMillis()
-        val linked = expenses.bySubscriptionBetween(sub.id, from, to)
-        val wallet = expenses.walletBetween(from, to).filter { SubscriptionMatch.nameMatches(sub.name, it.merchant) }
-        return (linked + wallet).maxByOrNull { it.occurredAt }?.amountMinor
+        return expenses.walletBetween(from, to)
+            .filter { it.subscriptionId == sub.id || SubscriptionMatch.nameMatches(sub.name, it.merchant) }
+            .maxByOrNull { it.occurredAt }
+            ?.amountMinor
     }
 
     private suspend fun alreadyPaid(sub: Subscription, due: LocalDate): Boolean {

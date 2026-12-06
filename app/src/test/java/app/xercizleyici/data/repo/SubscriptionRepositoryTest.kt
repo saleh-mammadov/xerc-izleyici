@@ -167,8 +167,9 @@ class SubscriptionRepositoryTest {
     }
 
     @Test
-    fun latestPaymentAmount_findsLinkedOrWalletPayment() = runTest {
+    fun latestPaymentAmount_usesWalletPaymentsOnly() = runTest {
         val id = repo.upsert(Subscription(name = "Spotify", amountMinor = 999, dayOfMonth = 5))
+        repo.chargeDue() // own scheduled charge is not a "payment" for price-change purposes
         assertNull(repo.latestPaymentAmount(id))
         db.expenseDao().insert(
             Expense(
