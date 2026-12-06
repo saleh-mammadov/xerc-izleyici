@@ -20,5 +20,9 @@ data class RawNotification(
     val bigText: String?,
     val subText: String?,
     val tickerText: String?,
+    val titleBig: String? = null,
+    val summaryText: String? = null,
+    val infoText: String? = null,
+    val textLines: String? = null,
     val capturedAt: Long,
 )

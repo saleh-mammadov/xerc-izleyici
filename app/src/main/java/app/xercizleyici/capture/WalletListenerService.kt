@@ -1,5 +1,6 @@
 package app.xercizleyici.capture
 
+import android.app.Notification
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -17,8 +18,10 @@ class WalletListenerService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         try {
-            if (sbn == null || !CapturedPackages.shouldCapture(sbn.packageName)) return
+            if (sbn == null) return
             val notification = sbn.notification ?: return
+            val isOngoing = (notification.flags and Notification.FLAG_ONGOING_EVENT) != 0
+            if (!CapturedPackages.shouldCapture(sbn.packageName, isOngoing)) return
             val raw = NotificationExtractor.extract(
                 packageName = sbn.packageName,
                 key = sbn.key,

@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "b31c940bbe5e0ded242aa3fcd007e9a0",
+    "identityHash": "38c7e0e973d5381f77f16743e57313e3",
     "entities": [
       {
         "tableName": "raw_notification",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `packageName` TEXT NOT NULL, `notificationKey` TEXT NOT NULL, `postTime` INTEGER NOT NULL, `channelId` TEXT, `category` TEXT, `title` TEXT, `text` TEXT, `bigText` TEXT, `subText` TEXT, `tickerText` TEXT, `capturedAt` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `packageName` TEXT NOT NULL, `notificationKey` TEXT NOT NULL, `postTime` INTEGER NOT NULL, `channelId` TEXT, `category` TEXT, `title` TEXT, `text` TEXT, `bigText` TEXT, `subText` TEXT, `tickerText` TEXT, `titleBig` TEXT, `summaryText` TEXT, `infoText` TEXT, `textLines` TEXT, `capturedAt` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -68,6 +68,26 @@
             "affinity": "TEXT"
           },
           {
+            "fieldPath": "titleBig",
+            "columnName": "titleBig",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "summaryText",
+            "columnName": "summaryText",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "infoText",
+            "columnName": "infoText",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "textLines",
+            "columnName": "textLines",
+            "affinity": "TEXT"
+          },
+          {
             "fieldPath": "capturedAt",
             "columnName": "capturedAt",
             "affinity": "INTEGER",
@@ -97,7 +117,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b31c940bbe5e0ded242aa3fcd007e9a0')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '38c7e0e973d5381f77f16743e57313e3')"
     ]
   }
 }
