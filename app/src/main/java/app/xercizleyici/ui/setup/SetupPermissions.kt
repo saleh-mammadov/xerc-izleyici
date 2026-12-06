@@ -4,12 +4,13 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
+import android.annotation.SuppressLint
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import app.xercizleyici.capture.ListenerStatus
 
 /** What each setup step asks for and how to check it. */
@@ -34,8 +35,10 @@ internal object SetupPermissions {
         }
 
     /** Battery exemption request for this app; [batteryFallbackIntent] when the device has no such screen. */
+    // Required by spec 7.8 / 7.12e.1: the Wallet listener must survive Doze and Samsung "Sleeping apps".
+    @SuppressLint("BatteryLife")
     fun batteryRequestIntent(context: Context): Intent =
-        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
+        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${context.packageName}".toUri())
 
     fun batteryFallbackIntent(): Intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
 
