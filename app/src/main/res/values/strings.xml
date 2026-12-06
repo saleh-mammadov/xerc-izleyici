@@ -33,4 +33,41 @@
     <string name="stub_settings">Ayarlar</string>
     <string name="cash_entry_label">Nağd xərc</string>
     <string name="entry_close">Bağla</string>
+    <!-- Plan 2 Task 8: Home -->
+    <string name="home_settings">Ayarlar</string>
+    <string name="home_budget">Aylıq büdcə</string>
+    <string name="home_spent">Xərclənən</string>
+    <string name="home_remaining">Qalan</string>
+    <string name="home_total">Cəmi</string>
+    <string name="home_remaining_percent">büdcənin %1$d%%-i</string>
+    <string name="home_selected_percent">xərclənənin %1$d%%-i</string>
+    <string name="home_debts_lent">Sənə borclu:</string>
+    <string name="home_debts_borrowed">Sənin borcun:</string>
+    <string name="home_banner_listener">Avtomatik qeyd işləmir — düzəlt</string>
+    <string name="home_banner_review">%1$d Wallet bildirişi yoxlanmalıdır</string>
+    <string name="home_banner_backup">Ehtiyat nüsxə alınmadı</string>
+    <string name="home_period_week">Bu həftə</string>
+    <string name="home_period_month">Bu ay</string>
+    <string name="home_period_all">Hamısı</string>
+    <string name="home_prev_month">Əvvəlki ay</string>
+    <string name="home_next_month">Növbəti ay</string>
+    <string name="home_month_label">%1$s %2$d</string>
+    <string name="home_change_up">+%1$d%%</string>
+    <string name="home_change_down">−%1$d%%</string>
+    <string name="home_change_zero">%1$d%%</string>
+    <string name="home_fab">Xərc</string>
+    <string-array name="home_months">
+        <item>Yanvar</item>
+        <item>Fevral</item>
+        <item>Mart</item>
+        <item>Aprel</item>
+        <item>May</item>
+        <item>İyun</item>
+        <item>İyul</item>
+        <item>Avqust</item>
+        <item>Sentyabr</item>
+        <item>Oktyabr</item>
+        <item>Noyabr</item>
+        <item>Dekabr</item>
+    </string-array>
 </resources>

@@ -1,17 +1,46 @@
 package app.xercizleyici.ui.home
 
-import androidx.compose.ui.res.stringResource
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import app.xercizleyici.R
-import app.xercizleyici.ui.nav.PlaceholderScreen
+import app.xercizleyici.ui.entry.QuickEntryActivity
 import app.xercizleyici.ui.nav.Routes
 
-/** Stub: replaced by the home screen task. */
-@Suppress("UNUSED_PARAMETER")
 fun NavGraphBuilder.homeGraph(nav: NavController) {
     composable(Routes.HOME) {
-        PlaceholderScreen(stringResource(R.string.stub_home))
+        val context = LocalContext.current
+        val vm: HomeViewModel = viewModel(factory = HomeViewModel.factory(context))
+        val state by vm.state.collectAsStateWithLifecycle()
+        // Spec 7.8: re-check notification access whenever the screen comes back.
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshListener() }
+        HomeScreen(
+            state = state,
+            actions = HomeActions(
+                onSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+                onDebts = { nav.navigate(Routes.DEBTS) },
+                onFixListener = { nav.navigate(Routes.setup(1)) },
+                onReview = { nav.navigate(Routes.REVIEW) },
+                onBackup = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+                onCategory = { id -> nav.navigate(Routes.category(id)) },
+                onAddExpense = {
+                    try {
+                        context.startActivity(QuickEntryActivity.newIntent(context, null))
+                    } catch (e: Exception) {
+                        Log.w("HomeNav", "QuickEntryActivity failed to start", e)
+                    }
+                },
+                onPeriod = vm::selectPeriod,
+                onSliceTap = vm::onSliceTap,
+                onPrevMonth = { vm.previousMonth() },
+                onNextMonth = { vm.nextMonth() },
+            ),
+        )
     }
 }
