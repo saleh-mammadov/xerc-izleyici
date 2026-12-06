@@ -1,0 +1,342 @@
+<!DOCTYPE html><html lang="az"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ana səhifə — Xərc izləyici</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#000000',
+        'on-background': '#FFFFFF',
+        'surface': '#000000',
+        'surface-container-lowest': '#0A0A0A',
+        'surface-container-low': '#121212',
+        'surface-container': '#1A1A1A',
+        'surface-container-high': '#242424',
+        'surface-container-highest': '#2E2E2E',
+        'on-surface': '#FFFFFF',
+        'on-surface-variant': '#A3A3A3',
+        'outline': '#6E6E6E',
+        'outline-variant': '#262626',
+        'primary': '#3DDC84',
+        'on-primary': '#00391C',
+        'primary-container': '#00522B',
+        'on-primary-container': '#66FEA2',
+        'secondary': '#99D4A8',
+        'on-secondary': '#00391C',
+        'secondary-container': '#18512F',
+        'on-secondary-container': '#B5F0C3',
+        'error': '#FF5C5C',
+        'on-error': '#000000',
+        'error-container': '#3B1010',
+        'on-error-container': '#FFB4AB',
+        'warning': '#D28E05',
+        'on-warning': '#000000',
+        'warning-container': '#261A00',
+        'on-warning-container': '#FFD980',
+        'remaining-green': '#3DDC84',
+        'spent-red': '#FF5C5C',
+        'cat-erzaq': '#338CED',
+        'cat-abunelik': '#D28E05',
+        'cat-kafe': '#E76624',
+        'cat-neqliyyat': '#00A888',
+        'cat-kateqoriyasiz': '#8A8A8A',
+        'cat-saglamliq': '#0AAC23',
+        'cat-diger': '#EB6263',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-surface flex flex-col px-page-margin pt-4 pb-28 relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Summary Row -->
+    <header class="flex flex-col gap-gutter-md pb-4">
+      <div class="flex items-center justify-between">
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Xərc izləyici</span>
+        <a href="../settings/Settings.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Ayarlar" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">tune</span>
+        </a>
+      </div>
+
+      <!-- Debts summary line -->
+      <a href="../debts/Debts.html" class="flex items-center justify-between px-3 py-2 rounded-md bg-surface-container-low hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums">
+          Sənə borclu: <span class="text-remaining-green">20,00 ₼</span> · Sənin borcun: <span class="text-on-surface">0,00 ₼</span>
+        </span>
+        <span class="material-symbols-outlined text-on-surface-variant text-title-md" aria-hidden="true">chevron_right</span>
+      </a>
+
+      <section aria-label="Büdcə xülasəsi" class="grid grid-cols-3 gap-gutter-sm rounded-lg bg-surface-container-low p-3.5">
+        <div class="flex flex-col items-start gap-0.5">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Aylıq büdcə</span>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">800,00</span>
+        </div>
+        <div class="flex flex-col items-center gap-0.5">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Xərclənən</span>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-spent-red tabular-nums">187,60</span>
+        </div>
+        <div class="flex flex-col items-end gap-0.5">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Qalan</span>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-remaining-green tabular-nums">612,40</span>
+        </div>
+      </section>
+
+      <!-- Month Navigation -->
+      <div class="flex items-center justify-center gap-gutter-lg pt-1">
+        <button type="button" aria-label="Əvvəlki ay" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chevron_left</span>
+        </button>
+        <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Dekabr 2026</span>
+        <button type="button" aria-label="Növbəti ay" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+
+      <!-- Period Chips -->
+      <div class="flex items-center justify-center gap-2" role="group" aria-label="Dövr seçimi">
+        <button type="button" data-period="week" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="period-chip inline-flex items-center justify-center rounded-full bg-surface-container-low text-on-surface-variant px-4 py-1.5 border border-outline-variant transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Bu həftə</span>
+        </button>
+        <button type="button" data-period="month" data-component-id="chip-filter-active" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="period-chip inline-flex items-center justify-center rounded-full bg-surface-container-highest text-on-surface px-4 py-1.5 border border-outline-variant transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Bu ay</span>
+        </button>
+        <button type="button" data-period="all" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="period-chip inline-flex items-center justify-center rounded-full bg-surface-container-low text-on-surface-variant px-4 py-1.5 border border-outline-variant transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Hamısı</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex flex-col gap-gutter-md">
+      <!-- Thin Donut Ring Chart -->
+      <section aria-label="Büdcə bölgüsü qrafiki" class="flex flex-col items-center justify-center py-2">
+        <div class="relative w-56 h-56 flex items-center justify-center">
+          <svg viewBox="0 0 220 220" class="w-56 h-56 -rotate-90" role="img" aria-label="Qalan 612,40 ₼, büdcənin 77%-i">
+            <circle cx="110" cy="110" r="96" fill="none" stroke-width="8" stroke-linecap="butt" class="stroke-on-surface" stroke-dasharray="458.24 603.19" stroke-dashoffset="0"></circle>
+            <circle cx="110" cy="110" r="96" fill="none" stroke-width="8" stroke-linecap="butt" class="stroke-cat-erzaq" stroke-dasharray="43.47 603.19" stroke-dashoffset="-461.74"></circle>
+            <circle cx="110" cy="110" r="96" fill="none" stroke-width="8" stroke-linecap="butt" class="stroke-cat-abunelik" stroke-dasharray="20.55 603.19" stroke-dashoffset="-508.71"></circle>
+            <circle cx="110" cy="110" r="96" fill="none" stroke-width="8" stroke-linecap="butt" class="stroke-cat-kafe" stroke-dasharray="19.12 603.19" stroke-dashoffset="-532.76"></circle>
+            <circle cx="110" cy="110" r="96" fill="none" stroke-width="8" stroke-linecap="butt" class="stroke-cat-neqliyyat" stroke-dasharray="15.35 603.19" stroke-dashoffset="-555.38"></circle>
+            <circle cx="110" cy="110" r="96" fill="none" stroke-width="8" stroke-linecap="butt" class="stroke-cat-kateqoriyasiz" stroke-dasharray="10.37 603.19" stroke-dashoffset="-574.23"></circle>
+            <circle cx="110" cy="110" r="96" fill="none" stroke-width="8" stroke-linecap="butt" class="stroke-cat-saglamliq" stroke-dasharray="5.55 603.19" stroke-dashoffset="-588.10"></circle>
+            <circle cx="110" cy="110" r="96" fill="none" stroke-width="8" stroke-linecap="butt" class="stroke-cat-diger" stroke-dasharray="2.53 603.19" stroke-dashoffset="-597.15"></circle>
+          </svg>
+
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Qalan</span>
+            <span data-design-text-token="display-md-mobile" class="font-display text-display-md-mobile text-on-surface tabular-nums">612,40 ₼</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-remaining-green tabular-nums">büdcənin 77%-i</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Wallet Review Banner -->
+      <a href="../review-queue/ReviewQueue.html" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full rounded-lg bg-surface-container-low px-3.5 py-2.5 border border-outline-variant flex items-center justify-between gap-2 transition-colors duration-state-change ease-state-change hover:bg-surface-container">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="material-symbols-outlined text-primary text-title-md shrink-0" aria-hidden="true">fact_check</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">2 Wallet bildirişi yoxlanmalıdır</span>
+        </div>
+        <span class="material-symbols-outlined text-on-surface-variant text-title-md shrink-0" aria-hidden="true">chevron_right</span>
+      </a>
+
+      <!-- Warning Banner (Notification access off) -->
+      <a href="../settings/Settings.html" data-component-id="card-warning" data-component-type="card" data-component-variant="action" class="w-full rounded-lg bg-warning-container px-3.5 py-2.5 flex items-center justify-between gap-2 transition-opacity duration-state-change ease-state-change hover:opacity-90">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="material-symbols-outlined text-warning text-title-md shrink-0" aria-hidden="true">notifications_off</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-warning-container">Avtomatik qeyd işləmir — düzəlt</span>
+        </div>
+        <span class="material-symbols-outlined text-on-warning-container text-title-md shrink-0" aria-hidden="true">chevron_right</span>
+      </a>
+
+      <!-- Category List with MoM % change -->
+      <section aria-label="Kateqoriyalar" class="flex flex-col gap-gutter-sm">
+        <ul data-component-id="list-single" data-component-type="list" data-component-variant="single-line" class="flex flex-col gap-1.5">
+          <li>
+            <a href="../category-detail/CategoryDetail.html" class="flex items-center justify-between px-3.5 py-3 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+              <div class="flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-cat-erzaq shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Ərzaq</span>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-spent-red tabular-nums">+15%</span>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">62,30 ₼</span>
+              </div>
+            </a>
+          </li>
+          <li>
+            <a href="../subscriptions/Subscriptions.html" class="flex items-center justify-between px-3.5 py-3 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+              <div class="flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-cat-abunelik shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Abunəliklər</span>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums">0%</span>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">31,90 ₼</span>
+              </div>
+            </a>
+          </li>
+          <li class="flex items-center justify-between px-3.5 py-3 rounded-lg bg-surface-container-low">
+            <div class="flex items-center gap-3">
+              <span class="w-2.5 h-2.5 rounded-full bg-cat-kafe shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Kafe və restoran</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-remaining-green tabular-nums">−8%</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">30,00 ₼</span>
+            </div>
+          </li>
+          <li class="flex items-center justify-between px-3.5 py-3 rounded-lg bg-surface-container-low">
+            <div class="flex items-center gap-3">
+              <span class="w-2.5 h-2.5 rounded-full bg-cat-neqliyyat shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Nəqliyyat</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-remaining-green tabular-nums">−12%</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">25,00 ₼</span>
+            </div>
+          </li>
+          <li class="flex items-center justify-between px-3.5 py-3 rounded-lg bg-surface-container-low">
+            <div class="flex items-center gap-3">
+              <span class="w-2.5 h-2.5 rounded-full bg-cat-kateqoriyasiz shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Kateqoriyasız</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-spent-red tabular-nums">+4%</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">18,40 ₼</span>
+            </div>
+          </li>
+          <li class="flex items-center justify-between px-3.5 py-3 rounded-lg bg-surface-container-low">
+            <div class="flex items-center gap-3">
+              <span class="w-2.5 h-2.5 rounded-full bg-cat-saglamliq shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Sağlamlıq</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-remaining-green tabular-nums">−5%</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">12,00 ₼</span>
+            </div>
+          </li>
+          <li class="flex items-center justify-between px-3.5 py-3 rounded-lg bg-surface-container-low">
+            <div class="flex items-center gap-3">
+              <span class="w-2.5 h-2.5 rounded-full bg-cat-diger shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Digər</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-spent-red tabular-nums">+20%</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">8,00 ₼</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- Floating + Xərc Button -->
+    <div class="fixed bottom-20 left-1/2 -translate-x-1/2 w-full max-w-md px-page-margin flex justify-end pointer-events-none z-20">
+      <a href="../quick-add-cash/QuickAddCash.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="pointer-events-auto inline-flex items-center justify-center gap-2 rounded-full bg-primary text-on-primary px-5 py-3.5 transition-transform duration-state-change ease-state-change hover:opacity-90 active:scale-95">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Xərc</span>
+      </a>
+    </div>
+
+    <!-- Shared Bottom Navigation -->
+    <nav aria-label="Əsas menyu" class="fixed bottom-0 inset-x-0 z-30 bg-surface-container-lowest border-t border-outline-variant">
+      <div class="max-w-md mx-auto grid grid-cols-3 h-16">
+        <a href="../home/Home.html" aria-current="page" class="flex flex-col items-center justify-center gap-1 text-primary">
+          <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">donut_large</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Ana səhifə</span>
+        </a>
+        <a href="../subscriptions/Subscriptions.html" class="flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">autorenew</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Abunəliklər</span>
+        </a>
+        <a href="../settings/Settings.html" class="flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">settings</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Ayarlar</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    document.querySelectorAll('.period-chip').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.period-chip').forEach(function (other) {
+          other.setAttribute('aria-pressed', 'false');
+          other.classList.remove('bg-surface-container-highest', 'text-on-surface');
+          other.classList.add('bg-surface-container-low', 'text-on-surface-variant');
+        });
+        btn.setAttribute('aria-pressed', 'true');
+        btn.classList.remove('bg-surface-container-low', 'text-on-surface-variant');
+        btn.classList.add('bg-surface-container-highest', 'text-on-surface');
+      });
+    });
+  </script>
+
+
+</body></html>

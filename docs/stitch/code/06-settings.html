@@ -1,0 +1,340 @@
+<!DOCTYPE html><html lang="az"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ayarlar — Xərc izləyici</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#000000',
+        'on-background': '#FFFFFF',
+        'surface': '#000000',
+        'surface-container-lowest': '#0A0A0A',
+        'surface-container-low': '#121212',
+        'surface-container': '#1A1A1A',
+        'surface-container-high': '#242424',
+        'surface-container-highest': '#2E2E2E',
+        'on-surface': '#FFFFFF',
+        'on-surface-variant': '#A3A3A3',
+        'outline': '#6E6E6E',
+        'outline-variant': '#262626',
+        'primary': '#3DDC84',
+        'on-primary': '#00391C',
+        'primary-container': '#00522B',
+        'on-primary-container': '#66FEA2',
+        'secondary': '#99D4A8',
+        'on-secondary': '#00391C',
+        'secondary-container': '#18512F',
+        'on-secondary-container': '#B5F0C3',
+        'error': '#FF5C5C',
+        'on-error': '#000000',
+        'error-container': '#3B1010',
+        'on-error-container': '#FFB4AB',
+        'warning': '#D28E05',
+        'on-warning': '#000000',
+        'warning-container': '#261A00',
+        'on-warning-container': '#FFD980',
+        'remaining-green': '#3DDC84',
+        'spent-red': '#FF5C5C',
+        'cat-erzaq': '#338CED',
+        'cat-abunelik': '#D28E05',
+        'cat-kafe': '#E76624',
+        'cat-neqliyyat': '#00A888',
+        'cat-kateqoriyasiz': '#8A8A8A',
+        'cat-saglamliq': '#0AAC23',
+        'cat-diger': '#EB6263',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-surface flex flex-col px-page-margin pt-4 pb-28" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <header class="pb-6">
+      <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Ayarlar</h1>
+    </header>
+
+    <main class="flex flex-col gap-gutter-xl">
+
+      <!-- Büdcə və İdarəetmə -->
+      <section aria-label="Büdcə və kateqoriyalar" class="flex flex-col gap-gutter-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant px-1">Büdcə və idarəetmə</span>
+        <div class="rounded-lg bg-surface-container-low divide-y divide-outline-variant">
+          <a href="../onboarding/Onboarding.html" class="flex items-center justify-between px-4 py-3.5 hover:bg-surface-container rounded-t-lg transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-on-surface-variant text-title-lg" aria-hidden="true">savings</span>
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Aylıq büdcəni dəyiş</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">800,00 ₼</span>
+              <span class="material-symbols-outlined text-on-surface-variant text-title-md" aria-hidden="true">chevron_right</span>
+            </div>
+          </a>
+
+          <button type="button" class="w-full flex items-center justify-between px-4 py-3.5 hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-on-surface-variant text-title-lg" aria-hidden="true">calendar_today</span>
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Ayın başlanğıc günü</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">1</span>
+              <span class="material-symbols-outlined text-on-surface-variant text-title-md" aria-hidden="true">chevron_right</span>
+            </div>
+          </button>
+
+          <a href="../categories/Categories.html" class="flex items-center justify-between px-4 py-3.5 hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-on-surface-variant text-title-lg" aria-hidden="true">category</span>
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Kateqoriyalar</span>
+            </div>
+            <span class="material-symbols-outlined text-on-surface-variant text-title-md" aria-hidden="true">chevron_right</span>
+          </a>
+
+          <a href="../debts/Debts.html" class="flex items-center justify-between px-4 py-3.5 hover:bg-surface-container rounded-b-lg transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-on-surface-variant text-title-lg" aria-hidden="true">handshake</span>
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Borclar</span>
+            </div>
+            <span class="material-symbols-outlined text-on-surface-variant text-title-md" aria-hidden="true">chevron_right</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Bildirişlər və Xatırlatmalar -->
+      <section aria-label="Bildiriş və xatırlatmalar" class="flex flex-col gap-gutter-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant px-1">Bildirişlər və xatırlatmalar</span>
+        <div class="rounded-lg bg-surface-container-low divide-y divide-outline-variant">
+          <div class="px-4 py-3.5">
+            <label data-component-id="toggle-description" data-component-type="toggle" data-component-variant="with-description" class="flex items-center justify-between gap-4 cursor-pointer">
+              <div class="flex flex-col">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Büdcə xəbərdarlığı (80%)</span>
+                <span data-design-text-token="label-md" id="budget-alert-desc" class="font-label text-label-md text-on-surface-variant">Limitin 80%-i dolduqda xəbər ver</span>
+              </div>
+              <button type="button" role="switch" aria-checked="true" aria-describedby="budget-alert-desc" class="toggle-btn relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full bg-primary transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb translate-x-7 inline-block h-6 w-6 rounded-full bg-on-primary transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </label>
+          </div>
+
+          <div class="px-4 py-3.5">
+            <label data-component-id="toggle-label" data-component-type="toggle" data-component-variant="with-label" class="flex items-center justify-between gap-4 cursor-pointer">
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Abunəlik xatırlatması</span>
+              <button type="button" role="switch" aria-checked="true" class="toggle-btn relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full bg-primary transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb translate-x-7 inline-block h-6 w-6 rounded-full bg-on-primary transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </label>
+          </div>
+
+          <div class="px-4 py-3.5">
+            <label data-component-id="toggle-label" data-component-type="toggle" data-component-variant="with-label" class="flex items-center justify-between gap-4 cursor-pointer">
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Ay sonu xülasəsi</span>
+              <button type="button" role="switch" aria-checked="true" class="toggle-btn relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full bg-primary transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb translate-x-7 inline-block h-6 w-6 rounded-full bg-on-primary transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </label>
+          </div>
+
+          <div class="px-4 py-3.5">
+            <label data-component-id="toggle-description" data-component-type="toggle" data-component-variant="with-description" class="flex items-center justify-between gap-4 cursor-pointer">
+              <div class="flex flex-col">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Axşam xatırlatması</span>
+                <span data-design-text-token="label-md" id="evening-desc" class="font-label text-label-md text-on-surface-variant tabular-nums">Hər gün saat 21:00</span>
+              </div>
+              <button type="button" role="switch" aria-checked="true" aria-describedby="evening-desc" class="toggle-btn relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full bg-primary transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb translate-x-7 inline-block h-6 w-6 rounded-full bg-on-primary transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </label>
+          </div>
+
+          <div class="px-4 py-3.5">
+            <label data-component-id="toggle-label" data-component-type="toggle" data-component-variant="with-label" class="flex items-center justify-between gap-4 cursor-pointer">
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Wallet xərc bildirişləri</span>
+              <button type="button" role="switch" aria-checked="true" class="toggle-btn relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full bg-primary transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb translate-x-7 inline-block h-6 w-6 rounded-full bg-on-primary transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Avtomatik qeyd & Təhlükəsizlik -->
+      <section aria-label="Avtomatik qeyd və təhlükəsizlik" class="flex flex-col gap-gutter-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant px-1">Avtomatik qeyd və təhlükəsizlik</span>
+        <div class="rounded-lg bg-surface-container-low divide-y divide-outline-variant">
+          <div class="px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-remaining-green text-title-lg" aria-hidden="true">notifications_active</span>
+              <div class="flex flex-col">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Bildiriş girişi: <span class="text-remaining-green">Aktiv</span></span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums">Son avtomatik qeyd: bu gün 18:40</span>
+              </div>
+            </div>
+          </div>
+
+          <a href="../review-queue/ReviewQueue.html" class="flex items-center justify-between px-4 py-3.5 hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-on-surface-variant text-title-lg" aria-hidden="true">receipt_long</span>
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Son Wallet bildirişləri (xam)</span>
+            </div>
+            <span class="material-symbols-outlined text-on-surface-variant text-title-md" aria-hidden="true">chevron_right</span>
+          </a>
+
+          <div class="px-4 py-3.5">
+            <label data-component-id="toggle-label" data-component-type="toggle" data-component-variant="with-label" class="flex items-center justify-between gap-4 cursor-pointer">
+              <div class="flex items-center gap-3">
+                <span class="material-symbols-outlined text-on-surface-variant text-title-lg" aria-hidden="true">fingerprint</span>
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Barmaq izi kilidi</span>
+              </div>
+              <button type="button" role="switch" aria-checked="true" class="toggle-btn relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full bg-primary transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb translate-x-7 inline-block h-6 w-6 rounded-full bg-on-primary transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ehtiyat nüsxə -->
+      <section aria-label="Ehtiyat nüsxə" class="flex flex-col gap-gutter-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant px-1">Ehtiyat nüsxə</span>
+        <div class="rounded-lg bg-surface-container-low divide-y divide-outline-variant">
+          <button type="button" class="w-full flex items-center justify-between px-4 py-3.5 hover:bg-surface-container rounded-t-lg transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-on-surface-variant text-title-lg" aria-hidden="true">folder</span>
+              <div class="flex flex-col text-left">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Avtomatik ehtiyat qovluğu</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums">Son nüsxə: bu gün, 09:15</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-on-surface-variant text-title-md" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <button type="button" class="w-full flex items-center justify-between px-4 py-3.5 hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-on-surface-variant text-title-lg" aria-hidden="true">upload_file</span>
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Fayla çıxar</span>
+            </div>
+            <span class="material-symbols-outlined text-on-surface-variant text-title-md" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <button type="button" class="w-full flex items-center justify-between px-4 py-3.5 hover:bg-surface-container rounded-b-lg transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-on-surface-variant text-title-lg" aria-hidden="true">download</span>
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Fayldan yüklə</span>
+            </div>
+            <span class="material-symbols-outlined text-on-surface-variant text-title-md" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Shared Bottom Navigation -->
+    <nav aria-label="Əsas menyu" class="fixed bottom-0 inset-x-0 z-30 bg-surface-container-lowest border-t border-outline-variant">
+      <div class="max-w-md mx-auto grid grid-cols-3 h-16">
+        <a href="../home/Home.html" class="flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">donut_large</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Ana səhifə</span>
+        </a>
+        <a href="../subscriptions/Subscriptions.html" class="flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">autorenew</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Abunəliklər</span>
+        </a>
+        <a href="../settings/Settings.html" aria-current="page" class="flex flex-col items-center justify-center gap-1 text-primary">
+          <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">settings</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Ayarlar</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    document.querySelectorAll('.toggle-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var checked = btn.getAttribute('aria-checked') === 'true';
+        var next = !checked;
+        btn.setAttribute('aria-checked', String(next));
+        var thumb = btn.querySelector('.toggle-thumb');
+        if (next) {
+          btn.classList.remove('bg-surface-container-highest', 'border', 'border-outline');
+          btn.classList.add('bg-primary');
+          thumb.classList.remove('translate-x-1', 'h-5', 'w-5', 'bg-on-surface-variant');
+          thumb.classList.add('translate-x-7', 'h-6', 'w-6', 'bg-on-primary');
+        } else {
+          btn.classList.remove('bg-primary');
+          btn.classList.add('bg-surface-container-highest', 'border', 'border-outline');
+          thumb.classList.remove('translate-x-7', 'h-6', 'w-6', 'bg-on-primary');
+          thumb.classList.add('translate-x-1', 'h-5', 'w-5', 'bg-on-surface-variant');
+        }
+      });
+    });
+  </script>
+
+
+</body></html>

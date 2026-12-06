@@ -1,0 +1,290 @@
+<!DOCTYPE html><html lang="az"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nağd xərc — Xərc izləyici</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#000000',
+        'on-background': '#FFFFFF',
+        'surface': '#000000',
+        'surface-container-lowest': '#0A0A0A',
+        'surface-container-low': '#121212',
+        'surface-container': '#1A1A1A',
+        'surface-container-high': '#242424',
+        'surface-container-highest': '#2E2E2E',
+        'on-surface': '#FFFFFF',
+        'on-surface-variant': '#A3A3A3',
+        'outline': '#6E6E6E',
+        'outline-variant': '#262626',
+        'primary': '#3DDC84',
+        'on-primary': '#00391C',
+        'primary-container': '#00522B',
+        'on-primary-container': '#66FEA2',
+        'secondary': '#99D4A8',
+        'on-secondary': '#00391C',
+        'secondary-container': '#18512F',
+        'on-secondary-container': '#B5F0C3',
+        'error': '#FF5C5C',
+        'on-error': '#000000',
+        'error-container': '#3B1010',
+        'on-error-container': '#FFB4AB',
+        'warning': '#D28E05',
+        'on-warning': '#000000',
+        'warning-container': '#261A00',
+        'on-warning-container': '#FFD980',
+        'remaining-green': '#3DDC84',
+        'spent-red': '#FF5C5C',
+        'cat-erzaq': '#338CED',
+        'cat-abunelik': '#D28E05',
+        'cat-kafe': '#E76624',
+        'cat-neqliyyat': '#00A888',
+        'cat-kateqoriyasiz': '#8A8A8A',
+        'cat-saglamliq': '#0AAC23',
+        'cat-diger': '#EB6263',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-surface flex flex-col justify-between px-page-margin pt-4 pb-6 gap-gutter-md" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between">
+      <a href="../home/Home.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Bağla" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+      </a>
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Nağd xərc</h1>
+      <span class="w-10" aria-hidden="true"></span>
+    </header>
+
+    <!-- Quick-Pick Recent Expenses -->
+    <section aria-label="Tez seçim" class="flex flex-wrap items-center justify-center gap-2">
+      <button type="button" data-quick="0,60" data-component-id="chip-quick-pick" data-component-type="chip" data-component-variant="action" class="quick-pick inline-flex items-center rounded-full bg-surface-container-low text-on-surface px-3 py-1.5 border border-outline-variant hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+        <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Metro 0,60 ₼</span>
+      </button>
+      <button type="button" data-quick="1,00" data-component-id="chip-quick-pick" data-component-type="chip" data-component-variant="action" class="quick-pick inline-flex items-center rounded-full bg-surface-container-low text-on-surface px-3 py-1.5 border border-outline-variant hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+        <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Çörək 1,00 ₼</span>
+      </button>
+      <button type="button" data-quick="3,50" data-component-id="chip-quick-pick" data-component-type="chip" data-component-variant="action" class="quick-pick inline-flex items-center rounded-full bg-surface-container-low text-on-surface px-3 py-1.5 border border-outline-variant hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+        <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Kofe 3,50 ₼</span>
+      </button>
+    </section>
+
+    <!-- Calculator Expression + Live Result -->
+    <section aria-label="Məbləğ" class="flex flex-col items-center justify-center py-2 gap-1">
+      <span id="expr-display" data-design-text-token="display-md-mobile" class="font-display text-display-md-mobile text-on-surface tabular-nums">12+3,5</span>
+      <span id="calc-result" data-design-text-token="title-lg" class="font-title text-title-lg text-remaining-green tabular-nums">= 15,50 ₼</span>
+    </section>
+
+    <!-- Category Chips, Date Chips, Note & Tags -->
+    <section aria-label="Təfərrüatlar" class="flex flex-col gap-gutter-md">
+      <div class="flex flex-wrap gap-1.5" role="group" aria-label="Kateqoriya seçimi">
+        <button type="button" data-component-id="chip-with-icon-active" data-component-type="chip" data-component-variant="with-icon" aria-pressed="true" class="cat-chip inline-flex items-center gap-2 rounded-full bg-surface-container-highest text-on-surface px-3 py-1.5 border border-primary transition-colors duration-state-change ease-state-change">
+          <span class="w-2.5 h-2.5 rounded-full bg-cat-erzaq shrink-0" aria-hidden="true"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Ərzaq</span>
+        </button>
+        <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" aria-pressed="false" class="cat-chip inline-flex items-center gap-2 rounded-full bg-surface-container-low text-on-surface-variant px-3 py-1.5 border border-outline-variant transition-colors duration-state-change ease-state-change">
+          <span class="w-2.5 h-2.5 rounded-full bg-cat-kafe shrink-0" aria-hidden="true"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Kafe və restoran</span>
+        </button>
+        <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" aria-pressed="false" class="cat-chip inline-flex items-center gap-2 rounded-full bg-surface-container-low text-on-surface-variant px-3 py-1.5 border border-outline-variant transition-colors duration-state-change ease-state-change">
+          <span class="w-2.5 h-2.5 rounded-full bg-cat-neqliyyat shrink-0" aria-hidden="true"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Nəqliyyat</span>
+        </button>
+        <button type="button" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" aria-pressed="false" class="cat-chip inline-flex items-center gap-2 rounded-full bg-surface-container-low text-on-surface-variant px-3 py-1.5 border border-outline-variant transition-colors duration-state-change ease-state-change">
+          <span class="w-2.5 h-2.5 rounded-full bg-cat-diger shrink-0" aria-hidden="true"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Digər</span>
+        </button>
+      </div>
+
+      <!-- Date Chips + Tags -->
+      <div class="flex items-center gap-2">
+        <button type="button" data-component-id="chip-filter-active" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="date-chip inline-flex items-center rounded-full bg-surface-container-highest text-on-surface px-3.5 py-1.5 border border-outline-variant">
+          <span data-design-text-token="label-md" class="font-label text-label-md">İndi</span>
+        </button>
+        <button type="button" data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="date-chip inline-flex items-center rounded-full bg-surface-container-low text-on-surface-variant px-3.5 py-1.5 border border-outline-variant">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Dünən</span>
+        </button>
+        <div class="flex-1 flex items-center gap-1.5 rounded-full bg-surface-container-low border border-outline-variant px-3 py-1.5">
+          <span class="material-symbols-outlined text-on-surface-variant text-title-md" aria-hidden="true">tag</span>
+          <input type="text" placeholder="#etiket əlavə et" class="w-full bg-transparent text-on-surface placeholder-on-surface-variant border-0 p-0 text-label-md focus:ring-0">
+        </div>
+      </div>
+
+      <!-- Note Input -->
+      <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex items-center gap-3 rounded-lg bg-surface-container-low border border-outline-variant px-4 py-2.5 focus-within:border-primary">
+        <span aria-hidden="true" class="material-symbols-outlined text-on-surface-variant text-title-lg">edit_note</span>
+        <input type="text" placeholder="Qeyd (məs: Çörək və meyvə)" class="w-full bg-transparent text-on-surface placeholder-on-surface-variant border-0 p-0 text-body-md focus:ring-0">
+      </label>
+    </section>
+
+    <!-- Calculator Keypad + Save -->
+    <section aria-label="Rəqəm klaviaturası" class="flex flex-col gap-gutter-md">
+      <div class="grid grid-cols-4 gap-2">
+        <button type="button" class="keypad-btn h-12 rounded-lg bg-surface-container-low hover:bg-surface-container active:scale-95 text-on-surface transition-all duration-state-change" data-key="1"><span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">1</span></button>
+        <button type="button" class="keypad-btn h-12 rounded-lg bg-surface-container-low hover:bg-surface-container active:scale-95 text-on-surface transition-all duration-state-change" data-key="2"><span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">2</span></button>
+        <button type="button" class="keypad-btn h-12 rounded-lg bg-surface-container-low hover:bg-surface-container active:scale-95 text-on-surface transition-all duration-state-change" data-key="3"><span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">3</span></button>
+        <button type="button" class="keypad-btn h-12 rounded-lg bg-surface-container text-primary hover:bg-surface-container-high active:scale-95 transition-all duration-state-change" data-key="+"><span data-design-text-token="headline-md" class="font-headline text-headline-md">+</span></button>
+
+        <button type="button" class="keypad-btn h-12 rounded-lg bg-surface-container-low hover:bg-surface-container active:scale-95 text-on-surface transition-all duration-state-change" data-key="4"><span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">4</span></button>
+        <button type="button" class="keypad-btn h-12 rounded-lg bg-surface-container-low hover:bg-surface-container active:scale-95 text-on-surface transition-all duration-state-change" data-key="5"><span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">5</span></button>
+        <button type="button" class="keypad-btn h-12 rounded-lg bg-surface-container-low hover:bg-surface-container active:scale-95 text-on-surface transition-all duration-state-change" data-key="6"><span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">6</span></button>
+        <button type="button" class="keypad-btn h-12 rounded-lg bg-surface-container text-primary hover:bg-surface-container-high active:scale-95 transition-all duration-state-change" data-key="−"><span data-design-text-token="headline-md" class="font-headline text-headline-md">−</span></button>
+
+        <button type="button" class="keypad-btn h-12 rounded-lg bg-surface-container-low hover:bg-surface-container active:scale-95 text-on-surface transition-all duration-state-change" data-key="7"><span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">7</span></button>
+        <button type="button" class="keypad-btn h-12 rounded-lg bg-surface-container-low hover:bg-surface-container active:scale-95 text-on-surface transition-all duration-state-change" data-key="8"><span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">8</span></button>
+        <button type="button" class="keypad-btn h-12 rounded-lg bg-surface-container-low hover:bg-surface-container active:scale-95 text-on-surface transition-all duration-state-change" data-key="9"><span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">9</span></button>
+        <button type="button" id="keypad-back" aria-label="Sil" class="h-12 rounded-lg bg-surface-container hover:bg-surface-container-high active:scale-95 text-on-surface-variant flex items-center justify-center transition-all duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">backspace</span>
+        </button>
+
+        <button type="button" class="keypad-btn h-12 rounded-lg bg-surface-container-low hover:bg-surface-container active:scale-95 text-on-surface transition-all duration-state-change" data-key=","><span data-design-text-token="title-lg" class="font-title text-title-lg">,</span></button>
+        <button type="button" class="keypad-btn col-span-2 h-12 rounded-lg bg-surface-container-low hover:bg-surface-container active:scale-95 text-on-surface transition-all duration-state-change" data-key="0"><span data-design-text-token="title-lg" class="font-title text-title-lg tabular-nums">0</span></button>
+        <button type="button" id="keypad-clear" aria-label="Təmizlə" class="h-12 rounded-lg bg-surface-container hover:bg-surface-container-high active:scale-95 text-on-surface-variant flex items-center justify-center transition-all duration-state-change">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">C</span>
+        </button>
+      </div>
+
+      <a href="../home/Home.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center rounded-full bg-primary text-on-primary px-6 py-4 transition-opacity duration-state-change ease-state-change hover:opacity-90 active:scale-95">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Yadda saxla</span>
+      </a>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      var expr = '12+3,5';
+      var exprEl = document.getElementById('expr-display');
+      var resEl = document.getElementById('calc-result');
+      function updateCalc() {
+        exprEl.textContent = expr || '0';
+        var clean = (expr || '0').replace(/,/g, '.').replace(/−/g, '-');
+        var parts = clean.split(/([+-])/).filter(Boolean);
+        var total = 0;
+        var op = '+';
+        for (var i = 0; i < parts.length; i++) {
+          if (parts[i] === '+' || parts[i] === '-') { op = parts[i]; continue; }
+          var num = parseFloat(parts[i]) || 0;
+          total = op === '+' ? total + num : total - num;
+        }
+        resEl.textContent = '= ' + total.toFixed(2).replace('.', ',') + ' ₼';
+      }
+      document.querySelectorAll('.keypad-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var k = btn.getAttribute('data-key');
+          expr += k;
+          updateCalc();
+        });
+      });
+      document.getElementById('keypad-back').addEventListener('click', function () {
+        expr = expr.slice(0, -1);
+        updateCalc();
+      });
+      document.getElementById('keypad-clear').addEventListener('click', function () {
+        expr = '';
+        updateCalc();
+      });
+      document.querySelectorAll('.quick-pick').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          expr = btn.getAttribute('data-quick');
+          updateCalc();
+        });
+      });
+      document.querySelectorAll('.cat-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          document.querySelectorAll('.cat-chip').forEach(function (c) {
+            c.setAttribute('aria-pressed', 'false');
+            c.classList.remove('bg-surface-container-highest', 'text-on-surface', 'border-primary');
+            c.classList.add('bg-surface-container-low', 'text-on-surface-variant', 'border-outline-variant');
+          });
+          chip.setAttribute('aria-pressed', 'true');
+          chip.classList.remove('bg-surface-container-low', 'text-on-surface-variant', 'border-outline-variant');
+          chip.classList.add('bg-surface-container-highest', 'text-on-surface', 'border-primary');
+        });
+      });
+      document.querySelectorAll('.date-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          document.querySelectorAll('.date-chip').forEach(function (c) {
+            c.setAttribute('aria-pressed', 'false');
+            c.classList.remove('bg-surface-container-highest', 'text-on-surface');
+            c.classList.add('bg-surface-container-low', 'text-on-surface-variant');
+          });
+          chip.setAttribute('aria-pressed', 'true');
+          chip.classList.remove('bg-surface-container-low', 'text-on-surface-variant');
+          chip.classList.add('bg-surface-container-highest', 'text-on-surface');
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
