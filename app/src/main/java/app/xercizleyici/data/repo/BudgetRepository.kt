@@ -33,6 +33,10 @@ class BudgetRepository(
         return dao.containing(date.toEpochDay())
     }
 
+    /**
+     * Observes the stored period containing [date]. Never creates periods: callers call [currentPeriod] or
+     * [ensurePeriodsUpTo] first.
+     */
     fun observePeriodContaining(date: LocalDate): Flow<BudgetPeriod?> = dao.observeContaining(date.toEpochDay())
 
     suspend fun previousOf(p: BudgetPeriod): BudgetPeriod? = dao.before(p.startEpochDay)

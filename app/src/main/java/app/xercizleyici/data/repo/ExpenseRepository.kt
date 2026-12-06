@@ -111,13 +111,17 @@ class ExpenseRepository(
     fun observeSpent(range: DateRange): Flow<Long> =
         expenses.observeTotal(range.start.toMillis(), range.endExclusive.toMillis())
 
-    /** Top 4 cash entries of the last 30 days (spec 7.12d.1), labelled by note. */
+    /**
+     * Top 4 expenses of the last 30 days from any source (spec 7.12d.1), labelled by `note ?: merchant`.
+     * Blank labels and `NEEDS_AZN` rows are skipped.
+     */
     suspend fun quickPicks(): List<QuickPick> {
         val t = now()
         val sources = expenses.sinceForQuickPicks(t - QUICK_PICK_WINDOW_MS)
-            .filter { it.source == ExpenseSource.CASH && it.status == ExpenseStatus.OK && it.currency == "AZN" }
+            .filter { it.status != ExpenseStatus.NEEDS_AZN }
             .mapNotNull { e ->
-                e.note?.takeIf { it.isNotBlank() }
+                (e.note?.takeIf { it.isNotBlank() } ?: e.merchant)
+                    ?.takeIf { it.isNotBlank() }
                     ?.let { QuickPickSource(it, e.amountMinor, e.categoryId, e.occurredAt) }
             }
         return QuickPicks.top(sources, t)

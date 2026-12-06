@@ -154,4 +154,28 @@ class ExpenseRepositoryTest {
             repo.quickPicks(),
         )
     }
+
+    @Test
+    fun quickPicks_includeWalletByMerchant_excludeNeedsAzn() = runTest {
+        val day = LocalDate.of(2026, 1, 12)
+        suspend fun wallet(merchant: String, amount: Long, status: String = ExpenseStatus.OK) =
+            db.expenseDao().insert(
+                Expense(
+                    amountMinor = amount, categoryId = CategoryIds.ERZAQ, merchant = merchant, note = null,
+                    occurredAt = millis(day), source = ExpenseSource.WALLET, status = status, createdAt = now,
+                ),
+            )
+        repeat(2) { wallet("Bravo", 2_340) }
+        repeat(3) { wallet("Foreign Shop", 1_000, ExpenseStatus.NEEDS_AZN) }
+        repo.addManual(120, CategoryIds.ERZAQ, "Çörək", millis(day.minusDays(1)), emptyList())
+        repo.addManual(999, CategoryIds.DIGER, "  ", millis(day), emptyList()) // blank label: skipped
+
+        assertEquals(
+            listOf(
+                QuickPick("Bravo", 2_340, CategoryIds.ERZAQ),
+                QuickPick("Çörək", 120, CategoryIds.ERZAQ),
+            ),
+            repo.quickPicks(),
+        )
+    }
 }
