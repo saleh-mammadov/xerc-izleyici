@@ -1,8 +1,13 @@
 package app.xercizleyici.ui.capture
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
+import android.os.PersistableBundle
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +67,9 @@ fun CaptureScreen(viewModel: CaptureViewModel) {
     }
 
     val copiedMessage = stringResource(R.string.capture_copied)
+    val copyFailedMessage = stringResource(R.string.capture_copy_failed)
+    val nothingToCopyMessage = stringResource(R.string.capture_copy_nothing)
+    val settingsFailedMessage = stringResource(R.string.capture_settings_failed)
 
     Column(
         modifier = Modifier
@@ -73,7 +81,13 @@ fun CaptureScreen(viewModel: CaptureViewModel) {
     ) {
         StatusCard(
             enabled = listenerEnabled,
-            onOpenSettings = { context.startActivity(ListenerStatus.settingsIntent()) },
+            onOpenSettings = {
+                try {
+                    context.startActivity(ListenerStatus.settingsIntent())
+                } catch (e: ActivityNotFoundException) {
+                    Toast.makeText(context, settingsFailedMessage, Toast.LENGTH_SHORT).show()
+                }
+            },
         )
 
         Row(
@@ -95,8 +109,12 @@ fun CaptureScreen(viewModel: CaptureViewModel) {
 
         Button(
             onClick = {
-                copyToClipboard(context, formatForClipboard(items))
-                Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
+                val message = when {
+                    items.isEmpty() -> nothingToCopyMessage
+                    copyToClipboard(context, formatForClipboard(items)) -> copiedMessage
+                    else -> copyFailedMessage
+                }
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             },
         ) {
             Text(stringResource(R.string.capture_copy_all))
@@ -149,13 +167,25 @@ private fun NotificationRow(item: RawNotification) {
         item.text?.let {
             Text(text = it, color = MaterialTheme.colorScheme.onBackground)
         }
-        item.bigText?.let {
-            Text(text = it, color = MaterialTheme.colorScheme.onBackground)
-        }
+        listOf(item.bigText, item.titleBig, item.summaryText, item.infoText, item.textLines)
+            .forEach { value ->
+                value?.let { Text(text = it, color = MaterialTheme.colorScheme.onBackground) }
+            }
     }
 }
 
-private fun copyToClipboard(context: Context, text: String) {
+/** Returns false when the clip could not be set (e.g. TransactionTooLargeException). */
+private fun copyToClipboard(context: Context, text: String): Boolean = try {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText("notifications", text))
+    val clip = ClipData.newPlainText("notifications", text)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+        }
+    }
+    clipboard.setPrimaryClip(clip)
+    true
+} catch (e: Exception) {
+    Log.w("CaptureScreen", "copy failed", e)
+    false
 }

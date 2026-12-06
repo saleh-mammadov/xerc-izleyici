@@ -8,5 +8,8 @@
     <string name="capture_last">Son: %1$s</string>
     <string name="capture_copy_all">Hamısını kopyala</string>
     <string name="capture_copied">Kopyalandı</string>
+    <string name="capture_copy_failed">Kopyalama alınmadı</string>
+    <string name="capture_copy_nothing">Kopyalanacaq bildiriş yoxdur</string>
+    <string name="capture_settings_failed">Ayarlar açılmadı</string>
     <string name="capture_empty">Hələ bildiriş yoxdur. Google Wallet ilə bir ödəniş et.</string>
 </resources>
