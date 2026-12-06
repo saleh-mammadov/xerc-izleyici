@@ -1,6 +1,7 @@
 package app.xercizleyici.capture
 
 import android.app.Notification
+import android.content.ComponentName
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -17,6 +18,34 @@ class WalletListenerService : NotificationListenerService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        capture(sbn)
+    }
+
+    /**
+     * Samsung often unbinds listeners; notifications posted while unbound are only visible here,
+     * so every active notification goes through the same capture path (the unique index dedups).
+     */
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        recordState(KEY_LAST_CONNECTED)
+        try {
+            activeNotifications?.forEach { capture(it) }
+        } catch (e: Exception) {
+            Log.w(TAG, "reading active notifications failed", e)
+        }
+    }
+
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        recordState(KEY_LAST_DISCONNECTED)
+        try {
+            requestRebind(ComponentName(this, WalletListenerService::class.java))
+        } catch (e: Exception) {
+            Log.w(TAG, "requestRebind failed", e)
+        }
+    }
+
+    private fun capture(sbn: StatusBarNotification?) {
         try {
             if (sbn == null) return
             val notification = sbn.notification ?: return
@@ -41,7 +70,19 @@ class WalletListenerService : NotificationListenerService() {
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "onNotificationPosted failed", e)
+            Log.w(TAG, "capture failed", e)
+        }
+    }
+
+    /** Readable over adb: shared_prefs/listener_state.xml. */
+    private fun recordState(key: String) {
+        try {
+            getSharedPreferences(PREFS_LISTENER_STATE, MODE_PRIVATE)
+                .edit()
+                .putLong(key, System.currentTimeMillis())
+                .apply()
+        } catch (e: Exception) {
+            Log.w(TAG, "recording $key failed", e)
         }
     }
 
@@ -52,5 +93,8 @@ class WalletListenerService : NotificationListenerService() {
 
     private companion object {
         const val TAG = "WalletListener"
+        const val PREFS_LISTENER_STATE = "listener_state"
+        const val KEY_LAST_CONNECTED = "last_connected"
+        const val KEY_LAST_DISCONNECTED = "last_disconnected"
     }
 }
