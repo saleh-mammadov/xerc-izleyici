@@ -30,6 +30,10 @@ class ClipboardFormatTest {
         bigText = bigText,
         subText = "Visa •• 1234",
         tickerText = "Ticker",
+        titleBig = "Title big",
+        summaryText = "Summary",
+        infoText = "Info",
+        textLines = "Line 1\nLine 2",
         capturedAt = postTime + 5,
     )
 
@@ -47,6 +51,11 @@ class ClipboardFormatTest {
             "bigText: Big text",
             "subText: Visa •• 1234",
             "ticker: Ticker",
+            "titleBig: Title big",
+            "summaryText: Summary",
+            "infoText: Info",
+            "textLines: Line 1",
+            "  Line 2",
         ).joinToString("\n")
         assertEquals(expected, result)
     }
@@ -71,5 +80,17 @@ class ClipboardFormatTest {
         val result = formatForClipboard(listOf(full(text = "23,40 ₼ ödənildi")), zone)
 
         assertTrue(result.lines().contains("text: 23,40 ₼ ödənildi"))
+    }
+
+    @Test
+    fun formatForClipboard_indentsMultilineValues() {
+        val item = full(bigText = "first\n---\nlast").copy(textLines = null)
+        val result = formatForClipboard(listOf(item, item.copy(postTime = postTime - 60_000)), zone)
+        val lines = result.lines()
+
+        assertEquals(1, lines.count { it == "---" })
+        assertTrue(lines.contains("bigText: first"))
+        assertTrue(lines.contains("  ---"))
+        assertTrue(lines.contains("  last"))
     }
 }
