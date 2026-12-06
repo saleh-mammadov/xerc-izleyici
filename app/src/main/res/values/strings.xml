@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Xərc izləyici</string>
+    <string name="capture_status_on">Avtomatik qeyd işləyir</string>
+    <string name="capture_status_off">Bildiriş girişi verilməyib</string>
+    <string name="capture_open_settings">Bildiriş girişini aç</string>
+    <string name="capture_count">Tutulan bildirişlər: %1$d</string>
+    <string name="capture_last">Son: %1$s</string>
+    <string name="capture_copy_all">Hamısını kopyala</string>
+    <string name="capture_copied">Kopyalandı</string>
+    <string name="capture_empty">Hələ bildiriş yoxdur. Google Wallet ilə bir ödəniş et.</string>
 </resources>
