@@ -35,4 +35,13 @@ interface TagDao {
             "INNER JOIN tag ON tag.id = expense_tag.tagId WHERE tag.name = :name ORDER BY expense.occurredAt DESC",
     )
     fun observeExpensesForTag(name: String): Flow<List<Expense>>
+
+    /** Tag names of every expense in [from, to) (epoch millis); re-emits on expense or tag changes. */
+    @Query(
+        "SELECT expense_tag.expenseId AS expenseId, tag.name AS name FROM expense_tag " +
+            "INNER JOIN tag ON tag.id = expense_tag.tagId " +
+            "INNER JOIN expense ON expense.id = expense_tag.expenseId " +
+            "WHERE expense.occurredAt >= :from AND expense.occurredAt < :to ORDER BY tag.name",
+    )
+    fun observeTagNamesBetween(from: Long, to: Long): Flow<List<ExpenseTagName>>
 }

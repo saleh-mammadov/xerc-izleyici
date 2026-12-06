@@ -22,4 +22,7 @@ interface DebtDao {
         "SELECT direction, SUM(amountMinor) AS totalMinor FROM debt WHERE settledAt IS NULL GROUP BY direction",
     )
     fun observeOpenTotals(): Flow<List<DirectionTotal>>
+
+    @Query("UPDATE debt SET settledAt = :settledAt WHERE id = :id AND settledAt IS NULL")
+    suspend fun settle(id: Long, settledAt: Long)
 }

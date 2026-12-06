@@ -13,3 +13,5 @@ data class Tag(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
 )
+
+data class ExpenseTagName(val expenseId: Long, val name: String)
