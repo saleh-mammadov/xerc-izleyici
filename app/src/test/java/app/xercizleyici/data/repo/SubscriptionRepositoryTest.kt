@@ -70,8 +70,12 @@ class SubscriptionRepositoryTest {
         assertEquals(first.single(), e.id)
         assertEquals(LocalDate.of(2026, 12, 5).toEpochDay(), db.subscriptionDao().getById(id)!!.lastChargedEpochDay)
 
+        // Moving the day later in the same month does not charge twice.
+        repo.upsert(db.subscriptionDao().getById(id)!!.copy(dayOfMonth = 6))
+        assertTrue(repo.chargeDue().isEmpty())
+
         // Next month the subscription is charged again.
-        today = LocalDate.of(2027, 1, 5)
+        today = LocalDate.of(2027, 1, 6)
         assertEquals(1, repo.chargeDue().size)
         assertEquals(2, allExpenses().size)
     }

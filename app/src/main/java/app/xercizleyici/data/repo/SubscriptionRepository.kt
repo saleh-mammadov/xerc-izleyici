@@ -56,10 +56,13 @@ class SubscriptionRepository(
         val day = today()
         val inserted = mutableListOf<Long>()
         for (sub in dao.activeAll()) {
-            val due = SubscriptionMatch.dueDate(YearMonth.from(day), sub.dayOfMonth)
+            val month = YearMonth.from(day)
+            val due = SubscriptionMatch.dueDate(month, sub.dayOfMonth)
             if (due.isAfter(day)) continue
             val dueDay = due.toEpochDay()
-            if ((sub.lastChargedEpochDay ?: Long.MIN_VALUE) >= dueDay) continue
+            // One charge per month, even if the day was moved after this month's charge.
+            val last = sub.lastChargedEpochDay
+            if (last != null && YearMonth.from(LocalDate.ofEpochDay(last)) >= month) continue
 
             if (!alreadyPaid(sub, due)) {
                 inserted += expenses.insert(
