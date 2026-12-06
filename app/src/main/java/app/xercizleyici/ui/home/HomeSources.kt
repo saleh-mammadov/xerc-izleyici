@@ -1,0 +1,63 @@
+package app.xercizleyici.ui.home
+
+import android.content.Context
+import app.xercizleyici.AppGraph
+import app.xercizleyici.capture.ListenerStatus
+import app.xercizleyici.data.BudgetPeriod
+import app.xercizleyici.data.Category
+import app.xercizleyici.data.repo.DebtTotals
+import app.xercizleyici.domain.DateRange
+import app.xercizleyici.settings.AppSettings
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Everything the home screen reads; the app wires it to [AppGraph], tests use fakes. */
+interface HomeSources {
+    fun today(): LocalDate
+
+    /** Creates missing periods up to today; returns the current one (null before the first budget). */
+    suspend fun ensureCurrentPeriod(): BudgetPeriod?
+
+    fun observePeriodContaining(date: LocalDate): Flow<BudgetPeriod?>
+
+    suspend fun previousOf(p: BudgetPeriod): BudgetPeriod?
+
+    suspend fun nextOf(p: BudgetPeriod): BudgetPeriod?
+
+    fun categories(): Flow<List<Category>>
+
+    fun categoryTotals(range: DateRange): Flow<Map<Long, Long>>
+
+    fun spent(range: DateRange): Flow<Long>
+
+    fun debtTotals(): Flow<DebtTotals>
+
+    fun settings(): Flow<AppSettings>
+
+    fun reviewCount(): Flow<Int>
+
+    /** Not observable: re-read on every resume (spec 7.8). */
+    fun listenerEnabled(): Boolean
+}
+
+class GraphHomeSources(
+    context: Context,
+    private val graph: AppGraph,
+    private val review: ReviewCountSource = HomeDeps.reviewCountSource,
+) : HomeSources {
+    private val appContext = context.applicationContext
+
+    override fun today(): LocalDate = LocalDate.now(ZoneId.systemDefault())
+    override suspend fun ensureCurrentPeriod() = graph.budget.currentPeriod()
+    override fun observePeriodContaining(date: LocalDate) = graph.budget.observePeriodContaining(date)
+    override suspend fun previousOf(p: BudgetPeriod) = graph.budget.previousOf(p)
+    override suspend fun nextOf(p: BudgetPeriod) = graph.budget.nextOf(p)
+    override fun categories() = graph.categories.observeAll()
+    override fun categoryTotals(range: DateRange) = graph.expenses.observeCategoryTotals(range)
+    override fun spent(range: DateRange) = graph.expenses.observeSpent(range)
+    override fun debtTotals() = graph.debts.observeTotals()
+    override fun settings() = graph.settings.settings
+    override fun reviewCount() = review.observe()
+    override fun listenerEnabled(): Boolean = ListenerStatus.isListenerEnabled(appContext)
+}
