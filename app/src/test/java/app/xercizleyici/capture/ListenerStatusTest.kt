@@ -36,4 +36,9 @@ class ListenerStatusTest {
             ListenerStatus.settingsIntent().action,
         )
     }
+
+    @Test
+    fun requestRebind_doesNotThrow() {
+        ListenerStatus.requestRebind(context)
+    }
 }
