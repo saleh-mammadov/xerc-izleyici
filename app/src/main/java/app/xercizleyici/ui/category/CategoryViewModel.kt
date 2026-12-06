@@ -45,8 +45,8 @@ data class CategoryUiState(
 )
 
 sealed interface CategoryEvent {
-    /** Show "Xərc silindi" with "Geri al". */
-    data object Deleted : CategoryEvent
+    /** Show "Xərc silindi" with "Geri al"; [deleted] is what undo restores. */
+    data class Deleted(val deleted: DeletedExpense) : CategoryEvent
 }
 
 /** Expenses of one category in the current budget period (spec 7.7, 7.12d.7–8). */
@@ -93,16 +93,16 @@ class CategoryViewModel(
         try {
             val deleted = expenses.delete(expenseId) ?: return@launch
             lastDeleted = deleted
-            _events.trySend(CategoryEvent.Deleted)
+            _events.trySend(CategoryEvent.Deleted(deleted))
         } catch (e: Exception) {
             Log.w(TAG, "Delete failed", e)
         }
     }
 
-    /** "Geri al": restores the last deleted expense with its tags. */
-    fun undo(): Job {
-        val d = lastDeleted ?: return Job().apply { complete() }
-        lastDeleted = null
+    /** "Geri al": restores [d] (default: the last deleted expense) with its tags. */
+    fun undo(d: DeletedExpense? = lastDeleted): Job {
+        if (d == null) return Job().apply { complete() }
+        if (d == lastDeleted) lastDeleted = null
         return viewModelScope.launch {
             try {
                 expenses.restore(d)
