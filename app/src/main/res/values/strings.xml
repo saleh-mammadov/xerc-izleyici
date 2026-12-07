@@ -101,6 +101,35 @@
     <string name="t10_save">Yadda saxla</string>
     <string name="t10_cancel">Ləğv et</string>
     <string-array name="t10_months">
+    <!-- Plan 2 Task 9: cash entry, edit sheet, category detail -->
+    <string name="entry_title_edit">Xərci redaktə et</string>
+    <string name="entry_result">= %1$s</string>
+    <string name="entry_amount_invalid">Məbləğ düzgün deyil</string>
+    <string name="entry_now">İndi</string>
+    <string name="entry_yesterday">Dünən</string>
+    <string name="entry_pick_date">Tarix seç</string>
+    <string name="entry_date_ok">Seç</string>
+    <string name="entry_date_cancel">Ləğv et</string>
+    <string name="entry_tag_hint">#etiket əlavə et</string>
+    <string name="entry_tag_remove">%1$s etiketini sil</string>
+    <string name="entry_note_hint">Qeyd (məs: Çörək və meyvə)</string>
+    <string name="entry_save">Yadda saxla</string>
+    <string name="entry_delete">Sil</string>
+    <string name="entry_amount_label">Məbləğ (₼)</string>
+    <string name="entry_note_label">Qeyd</string>
+    <string name="entry_date_label">Tarix</string>
+    <string name="entry_tags_label">Etiketlər</string>
+    <string name="entry_quick_pick">%1$s %2$s</string>
+    <string name="entry_keypad_backspace">Sil</string>
+    <string name="entry_keypad_clear">Təmizlə</string>
+    <string name="entry_keypad_plus">Üstəgəl</string>
+    <string name="entry_keypad_minus">Çıx</string>
+    <string name="entry_date_today_at">Bu gün, %1$s</string>
+    <string name="entry_date_yesterday_at">Dünən, %1$s</string>
+    <string name="entry_date_at">%1$s, %2$s</string>
+    <string name="entry_date_day_month">%1$d %2$s</string>
+    <string name="entry_date_day_month_year">%1$d %2$s %3$d</string>
+    <string-array name="entry_month_genitive">
         <item>yanvar</item>
         <item>fevral</item>
         <item>mart</item>
@@ -158,4 +187,24 @@
     <string name="cat_count">%1$d kateqoriya</string>
     <string name="cat_rename">%1$s adını dəyiş</string>
     <string name="cat_rename_title">Kateqoriyanın adı</string>
+    <string name="category_back">Geri</string>
+    <string name="category_add">Xərc əlavə et</string>
+    <string name="category_spent_period">Bu ay xərclənən</string>
+    <plurals name="category_count">
+        <item quantity="one">%1$d əməliyyat</item>
+        <item quantity="other">%1$d əməliyyat</item>
+    </plurals>
+    <string name="category_tap_to_edit">Redaktə üçün toxun</string>
+    <string name="category_empty">Bu dövrdə xərc yoxdur</string>
+    <string name="category_deleted">Xərc silindi</string>
+    <string name="category_changed">Kateqoriya dəyişdi</string>
+    <string name="category_spent_range">%1$s – %2$s xərclənən</string>
+    <string name="category_undo">Geri al</string>
+    <string name="category_swipe_delete">Sil</string>
+    <string name="category_swipe_category">Kateqoriya</string>
+    <string name="category_pick_title">Kateqoriya seç</string>
+    <string name="category_source_wallet">Wallet</string>
+    <string name="category_source_cash">Nağd</string>
+    <string name="category_source_subscription">Abunəlik</string>
+    <string name="category_row_subtitle">%1$s · %2$s</string>
 </resources>
