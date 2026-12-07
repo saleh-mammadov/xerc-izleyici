@@ -95,4 +95,67 @@
         <item>Noyabr</item>
         <item>Dekabr</item>
     </string-array>
+    <!-- Task 10: subscriptions, debts, tags, categories -->
+    <string name="t10_back">Geri</string>
+    <string name="t10_close">Bağla</string>
+    <string name="t10_save">Yadda saxla</string>
+    <string name="t10_cancel">Ləğv et</string>
+    <string-array name="t10_months">
+        <item>yanvar</item>
+        <item>fevral</item>
+        <item>mart</item>
+        <item>aprel</item>
+        <item>may</item>
+        <item>iyun</item>
+        <item>iyul</item>
+        <item>avqust</item>
+        <item>sentyabr</item>
+        <item>oktyabr</item>
+        <item>noyabr</item>
+        <item>dekabr</item>
+    </string-array>
+    <string name="sub_title">Abunəliklər</string>
+    <string name="sub_monthly_total">Aylıq cəm: %1$s</string>
+    <string name="sub_add">Əlavə et</string>
+    <string name="sub_every_month">Hər ayın %1$d-%2$s</string>
+    <string name="sub_empty">Hələ abunəlik yoxdur. Spotify, YouTube kimi aylıq ödənişləri əlavə et.</string>
+    <string name="sub_new_title">Abunəlik əlavə et</string>
+    <string name="sub_edit_title">Abunəliyi redaktə et</string>
+    <string name="sub_name">Ad</string>
+    <string name="sub_amount">Məbləğ (₼)</string>
+    <string name="sub_day">Ayın günü (1–31)</string>
+    <string name="sub_category">Kateqoriya</string>
+    <string name="sub_price_change">%1$s %2$s → %3$s. Yenilənsin?</string>
+    <string name="sub_price_change_body">Son ödəniş məbləği əvvəlkindən fərqlidir.</string>
+    <string name="sub_price_no">Yox</string>
+    <string name="sub_price_update">Yenilə</string>
+    <string name="sub_delete">Abunəliyi sil</string>
+    <string name="sub_delete_confirm_title">%1$s silinsin?</string>
+    <string name="sub_delete_confirm_body">Artıq yazılmış xərclər qalır.</string>
+    <string name="sub_delete_confirm">Sil</string>
+    <string name="debt_title">Borclar</string>
+    <string name="debt_add">Borc</string>
+    <string name="debt_add_description">Yeni borc əlavə et</string>
+    <string name="debt_tab_lent">Sənə borclu</string>
+    <string name="debt_tab_borrowed">Sənin borcun</string>
+    <string name="debt_settle">Qaytarıldı</string>
+    <string name="debt_settled_header">Qaytarılanlar</string>
+    <string name="debt_empty">Açıq borc yoxdur</string>
+    <string name="debt_new">Yeni borc</string>
+    <string name="debt_lent">Borc verdim</string>
+    <string name="debt_borrowed">Borc aldım</string>
+    <string name="debt_person">Şəxs</string>
+    <string name="debt_amount">Məbləğ (₼)</string>
+    <string name="debt_note">Qeyd</string>
+    <string name="debt_date">Tarix</string>
+    <string name="debt_date_ok">Seç</string>
+    <string name="debt_meta">%1$s · %2$s</string>
+    <string name="tag_title">Etiket: #%1$s</string>
+    <string name="tag_total">Ümumi xərc</string>
+    <string name="tag_count">%1$d əməliyyat</string>
+    <string name="tag_empty">Bu etiketlə xərc yoxdur</string>
+    <string name="cat_title">Kateqoriyalar</string>
+    <string name="cat_count">%1$d kateqoriya</string>
+    <string name="cat_rename">%1$s adını dəyiş</string>
+    <string name="cat_rename_title">Kateqoriyanın adı</string>
 </resources>
