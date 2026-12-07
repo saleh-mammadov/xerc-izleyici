@@ -7,6 +7,12 @@ data class ParsedPayment(val amountMinor: Long, val currency: String, val mercha
 /** Extracts a payment (amount, currency, merchant) from a captured Google Wallet notification. */
 object WalletParser {
     private val refundKeywords = listOf("refund", "geri qaytar", "qaytarıldı", "возврат", "iade")
+
+    // Keywords match from a word start (suffixes such as "refunded"/"iadesi" are fine), never inside a word.
+    private val refundRegex = Regex(
+        refundKeywords.joinToString("|", prefix = """(?<!\p{L})(?:""", postfix = ")") { Regex.escape(it) },
+        RegexOption.IGNORE_CASE,
+    )
     private val walletNames = setOf("google wallet", "google pay", "wallet")
 
     private const val L = """(?<!\p{L})""" // no letter before a word token
@@ -15,30 +21,42 @@ object WalletParser {
         """₼|${L}(?:AZN|manat|man)$R|\$|${L}USD$R|€|${L}EUR$R|₺|${L}(?:TRY|TL)$R|₽|${L}RUB$R|£|${L}GBP$R"""
     // Thousands groups (space, NBSP, narrow NBSP, '.' or ',') and an optional 1–2 digit decimal part.
     private const val NUMBER =
-        """(?<![\d.,])(?:\d{1,3}(?:[ \u00A0\u202F.,]\d{3})+|\d+)(?:[.,]\d{1,2})?(?!\d)(?![.,]\d)"""
+        """(?<![+\d.,/])(?<!\d[ \u00A0\u202F/\-])(?:\d{1,3}(?:[ \u00A0\u202F.,]\d{3})+|\d+)(?:[.,]\d{1,2})?(?!\d)(?![.,]\d)"""
     private const val WS = """[\s\u00A0\u202F]*"""
 
     private val amountRegex = Regex(
         "(?:(?<c1>$CURRENCY)$WS(?<n1>$NUMBER))|(?:(?<n2>$NUMBER)$WS(?<c2>$CURRENCY))",
         RegexOption.IGNORE_CASE,
     )
+    private val labelPrefix = Regex("""^\p{L}+\s*:\s*""")
     private val leadingJunk = Regex("""^(?:at\s+|[·\-–:,;]\s*)+""", RegexOption.IGNORE_CASE)
     private val trailingJunk = Regex("""[\s·\-–:,;]+$""")
 
     fun isRefund(raw: RawNotification): Boolean =
-        fields(raw).any { f -> refundKeywords.any { f.contains(it, ignoreCase = true) } }
+        fields(raw).any { refundRegex.containsMatchIn(it) }
 
-    fun parse(raw: RawNotification): ParsedPayment? {
-        if (isRefund(raw)) return null
+    fun parse(raw: RawNotification): ParsedPayment? =
+        if (isRefund(raw)) null else parseIgnoringRefund(raw)
+
+    /** Amount extraction without the refund check (review screen: refund notification kept as an expense). */
+    fun parseIgnoringRefund(raw: RawNotification): ParsedPayment? {
         for (field in fields(raw)) {
             val match = amountRegex.find(field) ?: continue
             val number = (match.groups["n1"] ?: match.groups["n2"])!!.value
             val currencyToken = (match.groups["c1"] ?: match.groups["c2"])!!.value
-            val amount = toMinor(number) ?: continue
+            val amount = toMinor(number)?.takeIf { it > 0 } ?: continue
             val currency = currencyCode(currencyToken) ?: continue
             return ParsedPayment(amount, currency, merchant(raw, field, match))
         }
         return null
+    }
+
+    /** Best-effort merchant for a notification without a readable amount (title/text that is not the app name). */
+    fun merchantGuess(raw: RawNotification): String? {
+        val candidate = listOf(raw.title, raw.text).firstOrNull { !it.isNullOrBlank() && !isWalletName(it) }
+            ?: return null
+        val trimmed = candidate.trim()
+        return trimmed.replace(labelPrefix, "").trim().ifBlank { trimmed }
     }
 
     private fun fields(raw: RawNotification): List<String> =
@@ -51,15 +69,27 @@ object WalletParser {
         val candidate = listOf(raw.title, raw.text).firstOrNull { f ->
             !f.isNullOrBlank() &&
                 !amountRegex.containsMatchIn(f) &&
-                f.trim().lowercase() !in walletNames
+                !isWalletName(f)
         }
-        if (candidate != null) return candidate.trim()
+        if (candidate != null) {
+            val trimmed = candidate.trim()
+            return trimmed.replace(labelPrefix, "").trim().ifBlank { trimmed }
+        }
         val rest = amountField.removeRange(match.range)
             .trim()
+            .replace(labelPrefix, "")
             .replace(leadingJunk, "")
             .replace(trailingJunk, "")
             .trim()
         return rest.ifBlank { null }
+    }
+
+    /** "Google Wallet", "Wallet · Ödəniş" etc.: the title starts with the app name. */
+    private fun isWalletName(field: String): Boolean {
+        val f = field.trim().lowercase()
+        return walletNames.any { name ->
+            f.startsWith(name) && (f.length == name.length || !f[name.length].isLetter())
+        }
     }
 
     private fun toMinor(number: String): Long? {

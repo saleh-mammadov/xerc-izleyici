@@ -6,7 +6,8 @@ import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
-import app.xercizleyici.data.AppDatabase
+import app.xercizleyici.graph
+import app.xercizleyici.notify.WalletNotifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,12 +62,20 @@ class WalletListenerService : NotificationListenerService() {
                 tickerText = notification.tickerText,
                 now = System.currentTimeMillis(),
             )
-            val dao = AppDatabase.get(applicationContext).rawNotificationDao()
+            val app = applicationContext
             scope.launch {
                 try {
-                    dao.insert(raw)
+                    val graph = app.graph
+                    val rowId = graph.db.rawNotificationDao().insert(raw)
+                    // -1 = already stored (unique index): record each notification once.
+                    if (rowId > 0) {
+                        val outcome = graph.expenses.addFromWallet(rowId, raw.copy(id = rowId))
+                        if (graph.settings.current().walletExpenseNotificationsEnabled) {
+                            WalletNotifier.show(app, outcome)
+                        }
+                    }
                 } catch (e: Exception) {
-                    Log.w(TAG, "insert failed", e)
+                    Log.w(TAG, "recording failed", e)
                 }
             }
         } catch (e: Exception) {

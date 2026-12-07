@@ -61,6 +61,13 @@
             </intent-filter>
         </service>
 
+        <receiver
+            android:name=".notify.CategoryActionReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".notify.PriceChangeReceiver"
+            android:exported="false" />
+
         <service
             android:name=".capture.WalletListenerService"
             android:exported="true"

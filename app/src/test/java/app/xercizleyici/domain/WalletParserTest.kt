@@ -82,4 +82,39 @@ class WalletParserTest {
 
     @Test fun walletTitleAndOnlyAmount_merchantNull() =
         assertEquals(ParsedPayment(700, "AZN", null), WalletParser.parse(raw("Google Pay", "7,00 ₼")))
+
+    @Test fun labelPrefixStripped_inAmountText() =
+        assertEquals(ParsedPayment(500, "AZN", "Metro"), WalletParser.parse(raw("Google Wallet", "Ödəniş: 5 manat, Metro")))
+
+    @Test fun labelPrefixStripped_inCandidate() =
+        assertEquals("Metro", WalletParser.parse(raw("Ödəniş: Metro", "5 manat"))?.merchant)
+
+    @Test fun titleStartingWithWallet_isNotMerchant() {
+        assertEquals("Araz", WalletParser.parse(raw("Google Wallet · Ödəniş", "Araz 16,50 ₼"))?.merchant)
+        assertEquals(null, WalletParser.parse(raw("Wallet · Ödəniş", "7,00 ₼"))?.merchant)
+        assertEquals("Walletron", WalletParser.parse(raw("Walletron", "7,00 ₼"))?.merchant)
+    }
+
+    @Test fun refundKeyword_onWordBoundary() {
+        assertFalse(WalletParser.isRefund(raw("Radiadent", "23,40 ₼")))
+        assertTrue(WalletParser.isRefund(raw("Bravo", "Refunded 23,40 ₼")))
+        assertTrue(WalletParser.isRefund(raw("Bravo", "Возврат 23,40 ₼")))
+    }
+
+    @Test fun zeroAmount_isNotParsed() =
+        assertNull(WalletParser.parse(raw("Bravo", "0,00 ₼")))
+
+    @Test fun phoneNumber_notAmount() {
+        assertNull(WalletParser.parse(raw("Zəng", "+994 50 123 45 67 AZN")))
+        assertNull(WalletParser.parse(raw("Zəng", "+994501234567 AZN")))
+    }
+
+    @Test fun dates_notAmount() {
+        assertNull(WalletParser.parse(raw("Hesabat", "12.05.2026 AZN")))
+        assertNull(WalletParser.parse(raw("Hesabat", "12/05/2026 AZN")))
+        assertNull(WalletParser.parse(raw("Hesabat", "2026-05-12 AZN")))
+    }
+
+    @Test fun thousandsWithComma() =
+        assertEquals(123400L, WalletParser.parse(raw("Bravo", "1,234 ₼"))?.amountMinor)
 }

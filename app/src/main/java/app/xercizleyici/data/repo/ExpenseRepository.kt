@@ -7,6 +7,7 @@ import app.xercizleyici.data.ExpenseSource
 import app.xercizleyici.data.ExpenseStatus
 import app.xercizleyici.data.ExpenseTag
 import app.xercizleyici.data.MerchantRule
+import app.xercizleyici.data.RawNotification
 import app.xercizleyici.data.Tag
 import app.xercizleyici.domain.DateRange
 import app.xercizleyici.domain.MerchantKey
@@ -87,6 +88,13 @@ class ExpenseRepository(
         linkTags(id, d.tags)
         id
     }.also { notifyChanged() }
+
+    /**
+     * Turns a stored raw Wallet notification ([rawId]) into an expense or a review item
+     * (see [WalletIngest]); call only for newly inserted raw rows.
+     */
+    suspend fun addFromWallet(rawId: Long, raw: RawNotification): WalletOutcome =
+        WalletIngest(db, now, zone).ingest(rawId, raw)
 
     /** Changes the category and, when the expense has a merchant, learns a merchant rule. */
     suspend fun setCategory(expenseId: Long, categoryId: Long) = db.withTransaction {
