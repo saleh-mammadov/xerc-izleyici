@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import app.xercizleyici.notify.Channels
+import app.xercizleyici.work.Scheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +24,7 @@ class XercApp : Application() {
         } catch (e: Exception) {
             Log.w(TAG, "Notification channels not created", e)
         }
+        Scheduler.scheduleAll(this)
         appScope.launch {
             try {
                 graph.categories.ensureSeeded()

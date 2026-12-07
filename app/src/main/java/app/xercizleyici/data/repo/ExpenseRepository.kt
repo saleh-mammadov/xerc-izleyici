@@ -36,6 +36,13 @@ class ExpenseRepository(
     private val expenses get() = db.expenseDao()
     private val tagDao get() = db.tagDao()
 
+    /** Called after every insert/update/delete/restore (budget alerts, widget). Must not throw. */
+    var onExpensesChanged: (suspend () -> Unit)? = null
+
+    private suspend fun notifyChanged() {
+        runCatching { onExpensesChanged?.invoke() }
+    }
+
     suspend fun addManual(
         amountMinor: Long,
         categoryId: Long,
@@ -57,14 +64,14 @@ class ExpenseRepository(
         )
         linkTags(id, tags)
         id
-    }
+    }.also { notifyChanged() }
 
     /** Saves [expense] (by id) and replaces its tags with [tags]. */
     suspend fun update(expense: Expense, tags: List<String>) = db.withTransaction {
         expenses.update(expense)
         tagDao.unlinkAll(expense.id)
         linkTags(expense.id, tags)
-    }
+    }.also { notifyChanged() }
 
     /** Deletes the expense; returns what [restore] needs, or null if it did not exist. */
     suspend fun delete(id: Long): DeletedExpense? = db.withTransaction {
@@ -72,14 +79,14 @@ class ExpenseRepository(
         val tags = tagDao.tagsForExpense(id).map { it.name }
         expenses.delete(expense) // expense_tag rows cascade
         DeletedExpense(expense, tags)
-    }
+    }.also { notifyChanged() }
 
     /** Re-inserts a deleted expense with its original id and tags. */
     suspend fun restore(d: DeletedExpense): Long = db.withTransaction {
         val id = expenses.insert(d.expense)
         linkTags(id, d.tags)
         id
-    }
+    }.also { notifyChanged() }
 
     /** Changes the category and, when the expense has a merchant, learns a merchant rule. */
     suspend fun setCategory(expenseId: Long, categoryId: Long) = db.withTransaction {
