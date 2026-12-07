@@ -14,8 +14,8 @@ android {
         applicationId = "app.xercizleyici"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
     }
 
     buildTypes {
@@ -75,6 +75,8 @@ dependencies {
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
     implementation(libs.androidx.biometric)
+    // biometric 1.1.0 pulls fragment 1.2.5, which crashes ActivityResult launchers ("lower 16 bits for requestCode")
+    implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.documentfile)
