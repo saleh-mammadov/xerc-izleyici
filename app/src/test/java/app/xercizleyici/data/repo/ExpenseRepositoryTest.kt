@@ -178,4 +178,20 @@ class ExpenseRepositoryTest {
             repo.quickPicks(),
         )
     }
+
+    @Test
+    fun addFromWallet_triggersChangeHook() = runTest {
+        var calls = 0
+        repo.onExpensesChanged = { calls++ }
+        val raw = app.xercizleyici.data.RawNotification(
+            packageName = app.xercizleyici.capture.CapturedPackages.WALLET, notificationKey = "k", postTime = now,
+            channelId = null, category = null, title = "Bravo", text = "23,40 ₼", bigText = null,
+            subText = null, tickerText = null, capturedAt = now,
+        )
+        val id = db.rawNotificationDao().insert(raw)
+
+        repo.addFromWallet(id, raw.copy(id = id))
+
+        assertEquals(1, calls)
+    }
 }

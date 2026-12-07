@@ -1,6 +1,8 @@
 package app.xercizleyici.data.backup
 
+import android.util.Log
 import androidx.room.withTransaction
+import kotlinx.coroutines.CancellationException
 import app.xercizleyici.data.AppDatabase
 import app.xercizleyici.settings.SettingsStore
 import kotlinx.serialization.SerializationException
@@ -21,6 +23,9 @@ class BackupRepository(
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val dao get() = db.backupDao()
+
+    /** Called after a successful [import] (budget alerts, widget). Must not throw. */
+    var onImported: (suspend () -> Unit)? = null
 
     /** Writes the JSON to [out]; the caller closes the stream. */
     suspend fun export(out: OutputStream) {
@@ -82,6 +87,13 @@ class BackupRepository(
             dao.insertExpenses(file.expenses.map { it.toEntity() })
             dao.insertExpenseTags(file.expenseTags.map { it.toEntity() })
             dao.insertReviewItems(file.reviewItems.map { it.toEntity() })
+        }
+        try {
+            onImported?.invoke()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("BackupRepository", "post-import hook failed", e)
         }
     }
 

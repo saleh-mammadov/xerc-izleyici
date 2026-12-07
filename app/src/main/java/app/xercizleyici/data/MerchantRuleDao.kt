@@ -11,4 +11,7 @@ interface MerchantRuleDao {
 
     @Query("SELECT * FROM merchant_rule WHERE merchantKey = :key")
     suspend fun get(key: String): MerchantRule?
+
+    @Query("DELETE FROM merchant_rule WHERE merchantKey = :key")
+    suspend fun delete(key: String)
 }

@@ -1,6 +1,8 @@
 package app.xercizleyici.data.repo
 
+import android.util.Log
 import androidx.room.withTransaction
+import kotlinx.coroutines.CancellationException
 import app.xercizleyici.data.AppDatabase
 import app.xercizleyici.data.CategoryIds
 import app.xercizleyici.data.Expense
@@ -34,6 +36,7 @@ data class ReviewEntry(
 class ReviewRepository(
     private val db: AppDatabase,
     private val now: () -> Long = System::currentTimeMillis,
+    private val onChanged: suspend () -> Unit = {},
 ) {
     private val reviews get() = db.reviewItemDao()
     private val expenses get() = db.expenseDao()
@@ -80,14 +83,14 @@ class ReviewRepository(
         }
         resolve(item)
         id
-    }
+    }.also { changed() }
 
     /** POSSIBLE_DUPLICATE "Saxla": the second payment was real. */
     suspend fun keepDuplicate(reviewId: Long) = db.withTransaction {
         val item = open(reviewId) ?: return@withTransaction
         item.expenseId?.let { expenses.getById(it) }?.let { expenses.update(it.copy(status = ExpenseStatus.OK)) }
         resolve(item)
-    }
+    }.also { changed() }
 
     /** NEEDS_AZN "Təsdiqlə": the entered ₼ amount replaces the foreign one (kept in the note). */
     suspend fun setAznAmount(reviewId: Long, aznMinor: Long): Boolean = db.withTransaction {
@@ -105,7 +108,7 @@ class ReviewRepository(
         )
         resolve(item)
         true
-    }
+    }.also { changed() }
 
     /**
      * "Sil": a duplicate / foreign-currency expense is deleted; unparsed and refund notifications are
@@ -117,6 +120,16 @@ class ReviewRepository(
             item.expenseId?.let { expenses.getById(it) }?.let { expenses.delete(it) }
         }
         resolve(item)
+    }.also { changed() }
+
+    private suspend fun changed() {
+        try {
+            onChanged()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("ReviewRepository", "change hook failed", e)
+        }
     }
 
     private suspend fun open(id: Long): ReviewItem? = reviews.getById(id)?.takeIf { !it.resolved }

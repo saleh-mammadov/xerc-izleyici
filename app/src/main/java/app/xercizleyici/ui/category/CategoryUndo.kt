@@ -1,6 +1,5 @@
 package app.xercizleyici.ui.category
 
-import androidx.room.withTransaction
 import app.xercizleyici.data.AppDatabase
 import app.xercizleyici.data.Expense
 import app.xercizleyici.data.MerchantRule
@@ -33,10 +32,7 @@ class RoomMerchantRuleAccess(private val db: AppDatabase) : MerchantRuleAccess {
         if (categoryId != null) {
             db.merchantRuleDao().upsert(MerchantRule(key, categoryId))
         } else {
-            // MerchantRuleDao has no delete; remove the single row directly.
-            db.withTransaction {
-                db.openHelper.writableDatabase.delete("merchant_rule", "merchantKey = ?", arrayOf(key))
-            }
+            db.merchantRuleDao().delete(key)
         }
     }
 }

@@ -1,6 +1,8 @@
 package app.xercizleyici.data.repo
 
+import android.util.Log
 import androidx.room.withTransaction
+import kotlinx.coroutines.CancellationException
 import app.xercizleyici.data.AppDatabase
 import app.xercizleyici.data.Expense
 import app.xercizleyici.data.ExpenseSource
@@ -40,8 +42,14 @@ class ExpenseRepository(
     /** Called after every insert/update/delete/restore (budget alerts, widget). Must not throw. */
     var onExpensesChanged: (suspend () -> Unit)? = null
 
-    private suspend fun notifyChanged() {
-        runCatching { onExpensesChanged?.invoke() }
+    internal suspend fun notifyChanged() {
+        try {
+            onExpensesChanged?.invoke()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("ExpenseRepository", "change hook failed", e)
+        }
     }
 
     suspend fun addManual(
@@ -94,7 +102,7 @@ class ExpenseRepository(
      * (see [WalletIngest]); call only for newly inserted raw rows.
      */
     suspend fun addFromWallet(rawId: Long, raw: RawNotification): WalletOutcome =
-        WalletIngest(db, now, zone).ingest(rawId, raw)
+        WalletIngest(db, now, zone).ingest(rawId, raw).also { notifyChanged() }
 
     /** Changes the category and, when the expense has a merchant, learns a merchant rule. */
     suspend fun setCategory(expenseId: Long, categoryId: Long) = db.withTransaction {
@@ -105,7 +113,7 @@ class ExpenseRepository(
             val key = MerchantKey.normalize(merchant)
             if (key.isNotEmpty()) db.merchantRuleDao().upsert(MerchantRule(key, categoryId))
         }
-    }
+    }.also { notifyChanged() }
 
     /** Expenses in [range] (newest first), optionally of one category, with their tag names. */
     fun observeExpenses(range: DateRange, categoryId: Long? = null): Flow<List<ExpenseWithTags>> {

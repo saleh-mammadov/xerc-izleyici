@@ -28,21 +28,21 @@ class AppGraph(context: Context) {
 
     val categories: CategoryRepository by lazy { CategoryRepository(db) }
     val budget: BudgetRepository by lazy { BudgetRepository(db, settings) }
-    val expenses: ExpenseRepository by lazy {
-        ExpenseRepository(db).also { repo ->
-            // Fire and forget: budget alerts and the widget never delay or break a save.
-            repo.onExpensesChanged = {
-                sideEffectScope.launch {
-                    BudgetAlerts.check(this@AppGraph)
-                    WidgetUpdater.update(appContext)
-                }
-                Unit
-            }
+    /** Fire and forget: budget alerts and the widget never delay or break a save. */
+    private val dataChanged: suspend () -> Unit = {
+        sideEffectScope.launch {
+            BudgetAlerts.check(this@AppGraph)
+            WidgetUpdater.update(appContext)
         }
+        Unit
+    }
+
+    val expenses: ExpenseRepository by lazy {
+        ExpenseRepository(db).also { it.onExpensesChanged = dataChanged }
     }
     val tags: TagRepository by lazy { TagRepository(db) }
     val debts: DebtRepository by lazy { DebtRepository(db) }
     val subscriptions: SubscriptionRepository by lazy { SubscriptionRepository(db) }
-    val backup: BackupRepository by lazy { BackupRepository(db, settings) }
-    val review: ReviewRepository by lazy { ReviewRepository(db) }
+    val backup: BackupRepository by lazy { BackupRepository(db, settings).also { it.onImported = dataChanged } }
+    val review: ReviewRepository by lazy { ReviewRepository(db, onChanged = dataChanged) }
 }
