@@ -5,7 +5,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -17,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -88,17 +89,17 @@ fun EntryScreen(vm: EntryViewModel, onDone: () -> Unit) {
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (state.quickPicks.isNotEmpty()) {
                 QuickPicks(state.quickPicks, enabled = !state.saving && !state.saved, onPick = { vm.quickPick(it) })
             }
             AmountDisplay(state)
-            FlowRow(
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                state.categories.forEach { c ->
+                items(state.categories, key = { it.id }) { c ->
                     CategoryChip(
                         name = c.name,
                         color = XercColors.categoryColor(c.id),
@@ -141,7 +142,6 @@ fun EntryScreen(vm: EntryViewModel, onDone: () -> Unit) {
                 placeholder = stringResource(R.string.entry_note_hint),
                 leading = { Icon(Icons.AutoMirrored.Outlined.Notes, contentDescription = null, tint = XercColors.TextSecondary) },
             )
-            Spacer(Modifier.height(4.dp))
         }
         // One-hand use: keypad and the save button stay in the lower half (spec 7.12d.10).
         AmountKeypad(
@@ -196,8 +196,8 @@ private fun TopBar(title: String, onClose: () -> Unit) {
 @Composable
 private fun QuickPicks(picks: List<QuickPick>, enabled: Boolean, onPick: (QuickPick) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         picks.forEach { p ->
             PillChip(
@@ -214,9 +214,9 @@ private fun AmountDisplay(state: EntryUiState) {
     val result = state.resultMinor
     val invalid = state.amountInvalid
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 24.dp),
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Text(
             text = state.expression.ifEmpty { "0" },
