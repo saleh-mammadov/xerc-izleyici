@@ -35,6 +35,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun debtDao(): DebtDao
     abstract fun tagDao(): TagDao
     abstract fun reviewItemDao(): ReviewItemDao
+    abstract fun backupDao(): app.xercizleyici.data.backup.BackupDao
 
     /** Seeds the 9 fixed categories when upgrading a Plan 1 (v1) database. */
     class SeedCategoriesSpec : AutoMigrationSpec {

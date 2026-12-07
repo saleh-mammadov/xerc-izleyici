@@ -21,11 +21,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,9 +42,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.xercizleyici.R
 import app.xercizleyici.capture.ListenerStatus
 import app.xercizleyici.data.RawNotification
+import app.xercizleyici.ui.kit.PrimaryButton
+import app.xercizleyici.ui.kit.SectionCard
+import app.xercizleyici.ui.subscriptions.CircleIconButton
+import app.xercizleyici.ui.subscriptions.ScreenHeader
+import app.xercizleyici.ui.theme.XercColors
 
-private val StatusOk = Color(0xFF3DDC84)
-private val StatusError = Color(0xFFFF5C5C)
+private val StatusOk = XercColors.Remaining
+private val StatusError = XercColors.Spent
 
 private val PACKAGE_SHORT_NAMES = mapOf(
     "com.google.android.apps.walletnfcrel" to "Wallet",
@@ -55,7 +60,7 @@ internal fun packageShortName(packageName: String): String =
     PACKAGE_SHORT_NAMES[packageName] ?: packageName
 
 @Composable
-fun CaptureScreen(viewModel: CaptureViewModel) {
+fun CaptureScreen(viewModel: CaptureViewModel, onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
     val items by viewModel.items.collectAsStateWithLifecycle()
     val lastPostTime by viewModel.lastPostTime.collectAsStateWithLifecycle()
@@ -74,11 +79,19 @@ fun CaptureScreen(viewModel: CaptureViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .safeDrawingPadding()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .background(XercColors.Background)
+            .safeDrawingPadding(),
     ) {
+        ScreenHeader(
+            title = stringResource(R.string.raw_title),
+            leading = onBack?.let { back ->
+                { CircleIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.t10_back), back) }
+            },
+        )
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
         StatusCard(
             enabled = listenerEnabled,
             onOpenSettings = {
@@ -107,7 +120,8 @@ fun CaptureScreen(viewModel: CaptureViewModel) {
             )
         }
 
-        Button(
+        PrimaryButton(
+            text = stringResource(R.string.capture_copy_all),
             onClick = {
                 val message = when {
                     items.isEmpty() -> nothingToCopyMessage
@@ -116,9 +130,7 @@ fun CaptureScreen(viewModel: CaptureViewModel) {
                 }
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             },
-        ) {
-            Text(stringResource(R.string.capture_copy_all))
-        }
+        )
 
         if (items.isEmpty()) {
             Text(
@@ -126,28 +138,26 @@ fun CaptureScreen(viewModel: CaptureViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(items, key = { it.id }) { item ->
-                    NotificationRow(item)
-                    HorizontalDivider()
+                    SectionCard { NotificationRow(item) }
                 }
             }
+        }
         }
     }
 }
 
 @Composable
 private fun StatusCard(enabled: Boolean, onOpenSettings: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            if (enabled) {
-                Text(text = stringResource(R.string.capture_status_on), color = StatusOk)
-            } else {
-                Text(text = stringResource(R.string.capture_status_off), color = StatusError)
-                Spacer(modifier = Modifier.height(8.dp))
-                Button(onClick = onOpenSettings) {
-                    Text(stringResource(R.string.capture_open_settings))
-                }
+    SectionCard {
+        if (enabled) {
+            Text(text = stringResource(R.string.capture_status_on), color = StatusOk)
+        } else {
+            Text(text = stringResource(R.string.capture_status_off), color = StatusError)
+            Spacer(modifier = Modifier.height(8.dp))
+            TextButton(onClick = onOpenSettings) {
+                Text(stringResource(R.string.capture_open_settings), color = StatusOk)
             }
         }
     }
@@ -155,7 +165,7 @@ private fun StatusCard(enabled: Boolean, onOpenSettings: () -> Unit) {
 
 @Composable
 private fun NotificationRow(item: RawNotification) {
-    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+    Column {
         Text(
             text = "${packageShortName(item.packageName)} · ${formatTime(item.postTime)}",
             color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -77,6 +77,7 @@ dependencies {
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.documentfile)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)

@@ -9,14 +9,13 @@ import app.xercizleyici.ui.capture.CaptureScreen
 import app.xercizleyici.ui.capture.CaptureViewModel
 import app.xercizleyici.ui.nav.Routes
 
-/** Stub: shows the Plan 1 capture screen until the raw list task replaces it. */
-@Suppress("UNUSED_PARAMETER")
+/** Raw Wallet notifications list (the Plan 1 capture screen, restyled with the kit). */
 fun NavGraphBuilder.rawGraph(nav: NavController) {
     composable(Routes.RAW) {
         val context = LocalContext.current
         val viewModel: CaptureViewModel = viewModel(
             factory = CaptureViewModel.Factory(context.applicationContext),
         )
-        CaptureScreen(viewModel)
+        CaptureScreen(viewModel, onBack = { nav.popBackStack() })
     }
 }
