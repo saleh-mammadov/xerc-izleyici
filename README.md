@@ -125,7 +125,7 @@ Version **0.2.1**. All screens and flows are implemented and tested on a Galaxy 
 
 ## Author
 
-**Saleh Məmmədov** · [GitHub](https://github.com/salehmammadov2020-ux)
+**Saleh Məmmədov** · [GitHub](https://github.com/saleh-mammadov)
 
 Built with an AI-assisted workflow (Claude Code) from a written design spec to a tested app.
 
