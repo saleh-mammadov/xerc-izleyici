@@ -6,6 +6,7 @@ import app.xercizleyici.data.repo.BudgetRepository
 import app.xercizleyici.data.repo.CategoryRepository
 import app.xercizleyici.data.repo.DebtRepository
 import app.xercizleyici.data.repo.ExpenseRepository
+import app.xercizleyici.data.repo.ReviewRepository
 import app.xercizleyici.data.repo.SubscriptionRepository
 import app.xercizleyici.data.repo.TagRepository
 import app.xercizleyici.settings.SettingsStore
@@ -23,4 +24,5 @@ class AppGraph(context: Context) {
     val tags: TagRepository by lazy { TagRepository(db) }
     val debts: DebtRepository by lazy { DebtRepository(db) }
     val subscriptions: SubscriptionRepository by lazy { SubscriptionRepository(db) }
+    val review: ReviewRepository by lazy { ReviewRepository(db) }
 }

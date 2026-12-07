@@ -14,6 +14,9 @@ interface RawNotificationDao {
     @Query("SELECT * FROM raw_notification ORDER BY postTime DESC")
     fun observeAll(): Flow<List<RawNotification>>
 
+    @Query("SELECT * FROM raw_notification WHERE id = :id")
+    suspend fun getById(id: Long): RawNotification?
+
     @Query("SELECT COUNT(*) FROM raw_notification")
     suspend fun count(): Int
 

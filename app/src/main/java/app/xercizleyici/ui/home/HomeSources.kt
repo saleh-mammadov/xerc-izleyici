@@ -44,7 +44,7 @@ interface HomeSources {
 class GraphHomeSources(
     context: Context,
     private val graph: AppGraph,
-    private val review: ReviewCountSource = HomeDeps.reviewCountSource,
+    private val review: ReviewCountSource = ReviewCountSource { graph.review.observeOpenCount() },
 ) : HomeSources {
     private val appContext = context.applicationContext
 
