@@ -86,6 +86,7 @@ fun EditExpenseSheet(
     onDismiss: () -> Unit,
     onDelete: (Long) -> Unit,
     onCategoryChanged: (CategoryChange) -> Unit = {},
+    onOpenTag: (String) -> Unit = {},
 ) {
     val owner = remember(expenseId) {
         object : ViewModelStoreOwner {
@@ -199,6 +200,7 @@ fun EditExpenseSheet(
                         onRemove = vm::removeTag,
                         onSuggestion = { vm.addTag(it); vm.setTagInput("") },
                         pill = false,
+                        onOpen = { tag -> onOpenTag(tag); onDismiss() },
                     )
                 }
             }

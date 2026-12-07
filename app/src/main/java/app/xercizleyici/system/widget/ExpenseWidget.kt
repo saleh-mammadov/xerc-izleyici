@@ -2,6 +2,8 @@ package app.xercizleyici.system.widget
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,14 +34,43 @@ import app.xercizleyici.domain.MoneyFormat
 import app.xercizleyici.graph
 import app.xercizleyici.ui.entry.QuickEntryActivity
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 /** 4x2 home-screen widget (spec 7.12, Stitch 17): remaining budget of this month and "+ Nağd". */
 class ExpenseWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val remaining = loadRemaining(context)
-        provideContent { Content(context, remaining) }
+        val initial = loadRemaining(context)
+        provideContent {
+            // Collected inside the composition so a change while the session is alive shows at once.
+            val remaining by remainingFlow(context).collectAsState(initial = initial)
+            Content(context, remaining)
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun remainingFlow(context: Context): Flow<Long?> {
+        val graph = context.graph
+        return graph.budget.observePeriodContaining(LocalDate.now()).flatMapLatest { period ->
+            if (period == null) {
+                flowOf(null)
+            } else {
+                val range = DateRange(
+                    LocalDate.ofEpochDay(period.startEpochDay),
+                    LocalDate.ofEpochDay(period.endEpochDayExclusive),
+                )
+                graph.expenses.observeSpent(range).map<Long, Long?> { period.budgetMinor - it }
+            }
+        }.catch { e ->
+            Log.w("ExpenseWidget", "Widget flow failed", e)
+            emit(null)
+        }
     }
 
     private suspend fun loadRemaining(context: Context): Long? = try {

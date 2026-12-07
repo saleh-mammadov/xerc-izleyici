@@ -18,10 +18,28 @@ import java.util.concurrent.TimeUnit
 /** Weekly automatic backup into the chosen folder (spec 7.12c). Never crashes; failures set `lastBackupFailed`. */
 class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val graph = applicationContext.graph
-        val uri = graph.settings.current().backupFolderUri ?: return Result.success()
-        val target = DocumentTreeBackupTarget(applicationContext, Uri.parse(uri))
-        runBackup(target, graph.backup)
+        val graph = try {
+            applicationContext.graph
+        } catch (e: Exception) {
+            Log.w(TAG, "Graph unavailable", e)
+            return Result.success()
+        }
+        try {
+            val uri = graph.settings.current().backupFolderUri ?: return Result.success()
+            val target = DocumentTreeBackupTarget(applicationContext, Uri.parse(uri))
+            runBackup(target, graph.backup)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Backup run failed", e)
+            try {
+                graph.backup.recordBackupResult(false)
+            } catch (e2: CancellationException) {
+                throw e2
+            } catch (e2: Exception) {
+                Log.w(TAG, "Could not record the failure", e2)
+            }
+        }
         return Result.success()
     }
 

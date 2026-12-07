@@ -21,6 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 
 @RunWith(RobolectricTestRunner::class)
 class EveningWorkerTest {
@@ -69,9 +70,23 @@ class EveningWorkerTest {
 
     @Test
     fun initialDelay_untilNextOccurrence() {
-        val now = LocalDateTime.of(2026, 3, 10, 20, 0)
+        val now = ZonedDateTime.of(LocalDateTime.of(2026, 3, 10, 20, 0), ZoneId.of("Asia/Baku"))
         assertEquals(60L, Scheduler.delayMinutes(now, 21 * 60))
         assertEquals(23L * 60, Scheduler.delayMinutes(now, 19 * 60))
         assertEquals(24L * 60, Scheduler.delayMinutes(now, 20 * 60))
+    }
+
+    @Test
+    fun delay_laterToday_andEarlierMeansTomorrow() {
+        val now = ZonedDateTime.of(LocalDateTime.of(2026, 3, 10, 10, 30), ZoneId.of("Asia/Baku"))
+        assertEquals(90L, Scheduler.delayMinutes(now, 12 * 60))
+        assertEquals(22L * 60 + 30, Scheduler.delayMinutes(now, 9 * 60))
+    }
+
+    @Test
+    fun delay_isDstAware() {
+        // Europe/Berlin springs forward on 2026-03-29 at 02:00: from 01:00 to 09:00 is 7 real hours.
+        val now = ZonedDateTime.of(LocalDateTime.of(2026, 3, 29, 1, 0), ZoneId.of("Europe/Berlin"))
+        assertEquals(7L * 60, Scheduler.delayMinutes(now, 9 * 60))
     }
 }

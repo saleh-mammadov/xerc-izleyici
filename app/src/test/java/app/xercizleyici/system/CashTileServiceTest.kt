@@ -49,7 +49,6 @@ class CashTileServiceTest {
         assertNotNull(intent)
         assertEquals(QuickEntryActivity::class.java.name, intent!!.component?.className)
         assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
-        assertFalse(intent.hasExtra(QuickEntryActivity.EXTRA_EXPENSE_ID))
     }
 
     private fun <T> assertNotNull_(value: T?): T {

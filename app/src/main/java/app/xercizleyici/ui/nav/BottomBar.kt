@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import app.xercizleyici.R
 import app.xercizleyici.ui.theme.XercColors
 
@@ -35,7 +34,7 @@ fun BottomBar(nav: NavController, currentRoute: String?) {
                 onClick = {
                     if (currentRoute != item.route) {
                         nav.navigate(item.route) {
-                            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                            popUpTo(Routes.HOME) { saveState = true }
                             launchSingleTop = true
                             restoreState = true
                         }

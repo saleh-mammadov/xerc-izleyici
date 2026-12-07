@@ -29,6 +29,10 @@ fun NavGraphBuilder.categoryGraph(nav: NavController) {
             args?.getLong(Routes.ARG_END, CategoryRanges.NONE) ?: CategoryRanges.NONE,
         )
         val vm: CategoryViewModel = viewModel(factory = CategoryViewModel.factory(id, range))
-        CategoryScreen(vm, onBack = { nav.popBackStack() })
+        CategoryScreen(
+            vm,
+            onBack = { nav.popBackStack() },
+            onOpenTag = { name -> nav.navigate(Routes.tag(name)) },
+        )
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +58,7 @@ import app.xercizleyici.ui.subscriptions.T10
 import app.xercizleyici.ui.theme.XercColors
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.launch
 import java.time.ZoneId
 
 private val Warning = Color(0xFFD28E05)
@@ -83,12 +85,13 @@ fun ReviewRoute(onBack: () -> Unit) {
 fun ReviewScreen(
     state: ReviewUiState,
     onBack: () -> Unit,
-    onAddExpense: (reviewId: Long, amountText: String, categoryId: Long) -> Boolean,
-    onSetAzn: (reviewId: Long, amountText: String) -> Boolean,
+    onAddExpense: suspend (reviewId: Long, amountText: String, categoryId: Long) -> Boolean,
+    onSetAzn: suspend (reviewId: Long, amountText: String) -> Boolean,
     onKeep: (Long) -> Unit,
     onDismiss: (Long) -> Unit,
 ) {
     var sheetFor by remember { mutableStateOf<ReviewEntry?>(null) }
+    val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().background(XercColors.Background).statusBarsPadding()) {
         ScreenHeader(
             title = stringResource(R.string.review_title),
@@ -124,7 +127,8 @@ fun ReviewScreen(
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         ) {
             AddExpenseSheet(entry, state.categories) { amount, categoryId ->
-                if (onAddExpense(entry.item.id, amount, categoryId)) sheetFor = null
+                // The sheet closes only once the write has completed.
+                scope.launch { if (onAddExpense(entry.item.id, amount, categoryId)) sheetFor = null }
             }
         }
     }
@@ -134,7 +138,7 @@ fun ReviewScreen(
 private fun ReviewCard(
     entry: ReviewEntry,
     onAddSheet: () -> Unit,
-    onSetAzn: (Long, String) -> Boolean,
+    onSetAzn: suspend (Long, String) -> Boolean,
     onKeep: (Long) -> Unit,
     onDismiss: (Long) -> Unit,
 ) {
@@ -145,7 +149,7 @@ private fun ReviewCard(
         ReviewReason.REFUND -> stringResource(R.string.review_refund) to Warning
         else -> stringResource(R.string.review_unparsed) to Warning
     }
-    val months = stringArrayResource(R.array.t10_months)
+    val months = stringArrayResource(R.array.months_genitive)
     val time = entry.expense?.occurredAt ?: entry.raw?.postTime ?: entry.item.createdAt
     Column(
         Modifier.fillMaxWidth()
@@ -169,6 +173,7 @@ private fun ReviewCard(
             ReviewReason.NEEDS_AZN -> {
                 val e = entry.expense
                 var amount by remember { mutableStateOf("") }
+                val scope = rememberCoroutineScope()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(e?.merchant ?: stringResource(R.string.review_unknown_merchant), style = T10.Item, color = XercColors.TextPrimary)
                     if (e != null) {
@@ -187,7 +192,7 @@ private fun ReviewCard(
                         modifier = Modifier.weight(1f),
                     )
                     PillButton(stringResource(R.string.review_confirm), XercColors.PrimaryButton, XercColors.OnPrimaryButton) {
-                        onSetAzn(entry.item.id, amount)
+                        scope.launch { onSetAzn(entry.item.id, amount) }
                     }
                 }
                 PillButton(stringResource(R.string.review_delete), DeleteFill, DeleteText, Modifier.fillMaxWidth()) { onDismiss(entry.item.id) }

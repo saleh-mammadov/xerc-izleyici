@@ -4,11 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 /**
- * Host used by [QuickEntryActivity]: a new cash expense, or the edit form when [expenseId] is given.
- * Calls [onDone] after saving or when the form is closed.
+ * Host used by [QuickEntryActivity]: a new cash expense. Calls [onDone] after saving or when the form is
+ * closed.
  */
 @Composable
-fun EntryHost(expenseId: Long?, onDone: () -> Unit) {
-    val vm: EntryViewModel = viewModel(factory = EntryViewModel.factory(expenseId))
+fun EntryHost(onDone: () -> Unit) {
+    val vm: EntryViewModel = viewModel(factory = EntryViewModel.factory(null))
     EntryScreen(vm, onDone)
 }

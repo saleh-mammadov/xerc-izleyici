@@ -127,6 +127,10 @@ class ExpenseRepository(
         }
     }
 
+    /** Date of the oldest expense in [zone], or null when there is none. */
+    suspend fun earliestDate(): LocalDate? =
+        expenses.earliestOccurredAt()?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+
     fun observeCategoryTotals(range: DateRange): Flow<Map<Long, Long>> =
         expenses.observeCategoryTotals(range.start.toMillis(), range.endExclusive.toMillis())
             .map { rows -> rows.associate { it.categoryId to it.totalMinor } }

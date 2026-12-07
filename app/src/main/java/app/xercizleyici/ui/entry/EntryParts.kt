@@ -3,6 +3,7 @@ package app.xercizleyici.ui.entry
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -63,7 +65,7 @@ internal fun expenseTimeLabel(millis: Long, now: Long = System.currentTimeMillis
     val at = Instant.ofEpochMilli(millis).atZone(zone)
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     val time = "%02d:%02d".format(at.hour, at.minute)
-    val months = stringArrayResource(R.array.entry_month_genitive)
+    val months = stringArrayResource(R.array.months_genitive)
     val date = at.toLocalDate()
     return when (date) {
         today -> stringResource(R.string.entry_date_today_at, time)
@@ -80,7 +82,7 @@ internal fun expenseTimeLabel(millis: Long, now: Long = System.currentTimeMillis
 /** "30 noyabr" (year added when not the current one). */
 @Composable
 internal fun localDateLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String {
-    val month = stringArrayResource(R.array.entry_month_genitive)[date.monthValue - 1]
+    val month = stringArrayResource(R.array.months_genitive)[date.monthValue - 1]
     return if (date.year == today.year) stringResource(R.string.entry_date_day_month, date.dayOfMonth, month)
     else stringResource(R.string.entry_date_day_month_year, date.dayOfMonth, month, date.year)
 }
@@ -89,7 +91,7 @@ internal fun localDateLabel(date: LocalDate, today: LocalDate = LocalDate.now())
 @Composable
 internal fun dayMonthLabel(millis: Long, zone: ZoneId = ZoneId.systemDefault()): String {
     val d = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
-    val months = stringArrayResource(R.array.entry_month_genitive)
+    val months = stringArrayResource(R.array.months_genitive)
     return stringResource(R.string.entry_date_day_month, d.dayOfMonth, months[d.monthValue - 1])
 }
 
@@ -182,6 +184,8 @@ internal fun TagField(
     onSuggestion: (String) -> Unit,
     modifier: Modifier = Modifier,
     pill: Boolean = true,
+    /** When set, tapping a tag chip opens that tag and a small close icon removes it. */
+    onOpen: ((String) -> Unit)? = null,
 ) {
     val shape = if (pill) CircleShape else FieldShape
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -205,13 +209,33 @@ internal fun TagField(
             ) {
                 tags.forEach { tag ->
                     val description = stringResource(R.string.entry_tag_remove, "#$tag")
-                    Surface(
-                        onClick = { onRemove(tag) },
-                        shape = CircleShape,
-                        color = KitColors.SurfaceHighest,
-                        modifier = Modifier.semantics { contentDescription = description },
-                    ) {
-                        Text("#$tag", style = KitText.LabelLg, color = XercColors.TextPrimary, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                    if (onOpen == null) {
+                        Surface(
+                            onClick = { onRemove(tag) },
+                            shape = CircleShape,
+                            color = KitColors.SurfaceHighest,
+                            modifier = Modifier.semantics { contentDescription = description },
+                        ) {
+                            Text("#$tag", style = KitText.LabelLg, color = XercColors.TextPrimary, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                        }
+                    } else {
+                        val openDescription = stringResource(R.string.entry_tag_open, "#$tag")
+                        Row(
+                            Modifier.background(KitColors.SurfaceHighest, CircleShape).padding(start = 10.dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "#$tag", style = KitText.LabelLg, color = XercColors.TextPrimary,
+                                modifier = Modifier
+                                    .clickable { onOpen(tag) }
+                                    .semantics { contentDescription = openDescription }
+                                    .padding(vertical = 4.dp),
+                            )
+                            Icon(
+                                Icons.Filled.Close, contentDescription = description, tint = XercColors.TextSecondary,
+                                modifier = Modifier.size(24.dp).clickable { onRemove(tag) }.padding(5.dp),
+                            )
+                        }
                     }
                 }
                 BasicTextField(

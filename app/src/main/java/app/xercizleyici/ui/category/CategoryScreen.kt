@@ -2,6 +2,8 @@ package app.xercizleyici.ui.category
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +54,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -86,7 +89,7 @@ private val RowShape = RoundedCornerShape(16.dp)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CategoryScreen(vm: CategoryViewModel, onBack: () -> Unit) {
+fun CategoryScreen(vm: CategoryViewModel, onBack: () -> Unit, onOpenTag: (String) -> Unit = {}) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -173,7 +176,7 @@ fun CategoryScreen(vm: CategoryViewModel, onBack: () -> Unit) {
                     categoryLabel = stringResource(R.string.category_swipe_category),
                     modifier = Modifier.animateItem(),
                 ) {
-                    ExpenseRow(item, fallbackTitle = state.category?.name.orEmpty(), onClick = { editingId = item.expense.id })
+                    ExpenseRow(item, fallbackTitle = state.category?.name.orEmpty(), onClick = { editingId = item.expense.id }, onTag = onOpenTag)
                 }
             }
         }
@@ -185,6 +188,7 @@ fun CategoryScreen(vm: CategoryViewModel, onBack: () -> Unit) {
             onDismiss = { editingId = null },
             onDelete = { vm.delete(it) },
             onCategoryChanged = vm::offerCategoryUndo,
+            onOpenTag = onOpenTag,
         )
     }
 
@@ -252,7 +256,7 @@ private fun Summary(label: String, totalMinor: Long, count: Int) {
 }
 
 @Composable
-private fun ExpenseRow(item: ExpenseWithTags, fallbackTitle: String, onClick: () -> Unit) {
+private fun ExpenseRow(item: ExpenseWithTags, fallbackTitle: String, onClick: () -> Unit, onTag: (String) -> Unit) {
     val e = item.expense
     val (icon, sourceLabel) = when (e.source) {
         ExpenseSource.WALLET -> Icons.Outlined.AccountBalanceWallet to stringResource(R.string.category_source_wallet)
@@ -280,6 +284,26 @@ private fun ExpenseRow(item: ExpenseWithTags, fallbackTitle: String, onClick: ()
                 color = XercColors.TextSecondary,
                 maxLines = 1,
             )
+            if (item.tags.isNotEmpty()) {
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    item.tags.forEach { tag ->
+                        val description = stringResource(R.string.entry_tag_open, "#$tag")
+                        Text(
+                            "#$tag",
+                            style = KitText.LabelLg.copy(fontWeight = FontWeight.Normal),
+                            color = XercColors.Remaining,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .clickable { onTag(tag) }
+                                .semantics { contentDescription = description }
+                                .padding(vertical = 4.dp, horizontal = 2.dp),
+                        )
+                    }
+                }
+            }
         }
         if (e.currency == "AZN") {
             MoneyText(e.amountMinor, XercColors.TextPrimary, KitText.TitleMd)

@@ -47,7 +47,7 @@ object MonthSummary {
     }
 
     fun text(context: Context, d: Data): String {
-        val month = context.resources.getStringArray(R.array.month_names)[
+        val month = context.resources.getStringArray(R.array.months_nominative)[
             LocalDate.ofEpochDay(d.periodStartEpochDay).monthValue - 1,
         ]
         val spent = MoneyFormat.format(d.spentMinor)

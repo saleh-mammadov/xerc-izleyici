@@ -63,6 +63,8 @@ data class HomeUiState(
     val monthStart: LocalDate? = null,
     val canGoNext: Boolean = false,
     val period: Period = Period.MONTH,
+    /** Range behind the selected chip (MONTH = viewed period, WEEK = that week, ALL = first expense to tomorrow). */
+    val categoryRange: DateRange? = null,
     val slices: List<DonutSlice> = emptyList(),
     val center: DonutCenter = DonutCenter.Total(0),
     val selectedKey: Long? = null,
@@ -82,7 +84,12 @@ private data class MonthContext(
     val isCurrent: Boolean,
 )
 
-private data class ChipData(val period: Period, val totals: Map<Long, Long>, val previousTotals: Map<Long, Long>)
+private data class ChipData(
+    val period: Period,
+    val totals: Map<Long, Long>,
+    val previousTotals: Map<Long, Long>,
+    val range: DateRange,
+)
 
 private data class Extras(
     val categories: List<Category>,
@@ -102,6 +109,9 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
     private val selected = MutableStateFlow<Long?>(null)
     private val listenerEnabled = MutableStateFlow(sources.listenerEnabled())
 
+    /** Bumped on every resume so "today" and the current period are re-evaluated (month rollover). */
+    private val resumeTick = MutableStateFlow(0)
+
     init {
         viewModelScope.launch {
             // observePeriodContaining never creates periods: create up to today first.
@@ -114,7 +124,8 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
         ready.filter { it },
         viewedDate,
         sources.settings().map { it.periodStartDay }.distinctUntilChanged(),
-    ) { _, date, startDay -> (date ?: sources.today()) to startDay }
+        resumeTick,
+    ) { _, date, startDay, _ -> (date ?: sources.today()) to startDay }
         .flatMapLatest { (date, startDay) ->
             sources.observePeriodContaining(date).mapLatest { p -> monthContext(p, date, startDay) }
         }
@@ -124,7 +135,13 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
         .flatMapLatest { (m, c) ->
             val range = chipRange(m, c)
             val previous = if (c == Period.MONTH) sources.categoryTotals(m.previousRange) else flowOf(emptyMap())
-            combine(sources.categoryTotals(range), previous) { now, prev -> ChipData(c, now, prev) }
+            val shown = if (c == Period.ALL) {
+                val first = runCatching { sources.earliestExpenseDate() }.getOrNull()
+                DateRange(first?.takeIf { it < range.endExclusive } ?: m.range.start, range.endExclusive)
+            } else {
+                range
+            }
+            combine(sources.categoryTotals(range), previous) { now, prev -> ChipData(c, now, prev, shown) }
         }
 
     private val monthSpent: Flow<Long> = month.flatMapLatest { sources.spent(it.range) }
@@ -154,7 +171,18 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
     /** Called on every resume: re-reads notification access and creates a new period after a month change. */
     fun refreshListener() {
         listenerEnabled.value = sources.listenerEnabled()
-        if (ready.value) viewModelScope.launch { runCatching { sources.ensureCurrentPeriod() } }
+        if (ready.value) {
+            viewModelScope.launch {
+                runCatching { sources.ensureCurrentPeriod() }
+                resumeTick.value++
+            }
+        }
+    }
+
+    /** Shows the period containing [date] (e.g. from the month summary notification). */
+    fun showPeriodContaining(date: LocalDate) {
+        viewedDate.value = if (date >= sources.today()) null else date
+        selected.value = null
     }
 
     fun previousMonth() = viewModelScope.launch {
@@ -252,6 +280,7 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
             monthStart = m.range.start,
             canGoNext = !m.isCurrent && m.range.endExclusive <= sources.today(),
             period = data.period,
+            categoryRange = data.range,
             slices = slices,
             center = center,
             selectedKey = selectedRow?.id,

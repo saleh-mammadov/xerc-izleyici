@@ -20,17 +20,6 @@
     <string name="channel_reminders">Xatırlatmalar</string>
     <string name="channel_alerts">Büdcə xəbərdarlıqları</string>
     <string name="channel_summary">Ay xülasəsi</string>
-    <string name="stub_onboarding">Başlanğıc</string>
-    <string name="stub_setup">Qurulum bələdçisi</string>
-    <string name="stub_home">Ana səhifə</string>
-    <string name="stub_category">Kateqoriya</string>
-    <string name="stub_review">Yoxlanmalı</string>
-    <string name="stub_debts">Borclar</string>
-    <string name="stub_tag">Teq</string>
-    <string name="stub_subscriptions">Abunəliklər</string>
-    <string name="stub_subscription_edit">Abunəlik</string>
-    <string name="stub_categories">Kateqoriyalar</string>
-    <string name="stub_settings">Ayarlar</string>
     <string name="cash_entry_label">Nağd xərc</string>
     <string name="entry_close">Bağla</string>
     <!-- Plan 2 Task 7: onboarding, setup guide, lock -->
@@ -81,7 +70,7 @@
     <string name="home_change_down">−%1$d%%</string>
     <string name="home_change_zero">%1$d%%</string>
     <string name="home_fab">Xərc</string>
-    <string-array name="home_months">
+    <string-array name="months_nominative">
         <item>Yanvar</item>
         <item>Fevral</item>
         <item>Mart</item>
@@ -100,7 +89,7 @@
     <string name="t10_close">Bağla</string>
     <string name="t10_save">Yadda saxla</string>
     <string name="t10_cancel">Ləğv et</string>
-    <string-array name="t10_months">
+    <string-array name="months_genitive">
         <item>yanvar</item>
         <item>fevral</item>
         <item>mart</item>
@@ -135,7 +124,6 @@
     <string name="sub_delete_confirm">Sil</string>
     <string name="debt_title">Borclar</string>
     <string name="debt_add">Borc</string>
-    <string name="debt_add_description">Yeni borc əlavə et</string>
     <string name="debt_tab_lent">Sənə borclu</string>
     <string name="debt_tab_borrowed">Sənin borcun</string>
     <string name="debt_settle">Qaytarıldı</string>
@@ -169,6 +157,7 @@
     <string name="entry_date_cancel">Ləğv et</string>
     <string name="entry_tag_hint">#etiket əlavə et</string>
     <string name="entry_tag_remove">%1$s etiketini sil</string>
+    <string name="entry_tag_open">%1$s etiketinə bax</string>
     <string name="entry_note_hint">Qeyd (məs: Çörək və meyvə)</string>
     <string name="entry_save">Yadda saxla</string>
     <string name="entry_delete">Sil</string>
@@ -186,20 +175,6 @@
     <string name="entry_date_at">%1$s, %2$s</string>
     <string name="entry_date_day_month">%1$d %2$s</string>
     <string name="entry_date_day_month_year">%1$d %2$s %3$d</string>
-    <string-array name="entry_month_genitive">
-        <item>yanvar</item>
-        <item>fevral</item>
-        <item>mart</item>
-        <item>aprel</item>
-        <item>may</item>
-        <item>iyun</item>
-        <item>iyul</item>
-        <item>avqust</item>
-        <item>sentyabr</item>
-        <item>oktyabr</item>
-        <item>noyabr</item>
-        <item>dekabr</item>
-    </string-array>
     <string name="category_back">Geri</string>
     <string name="category_add">Xərc əlavə et</string>
     <string name="category_spent_period">Bu ay xərclənən</string>
@@ -256,6 +231,7 @@
     <string name="set_last_backup">Son nüsxə: %1$s</string>
     <string name="set_last_backup_none">Son nüsxə: hələ yoxdur</string>
     <string name="set_last_backup_failed">Son nüsxə alınmadı — qovluğu yenidən seç</string>
+    <string name="set_folder_failed">Qovluğa giriş icazəsi alınmadı</string>
     <string name="set_folder_saved">Ehtiyat qovluğu seçildi</string>
     <string name="set_export">Fayla çıxar</string>
     <string name="set_import">Fayldan yüklə</string>
@@ -294,20 +270,6 @@
     <string name="widget_remaining">Qalan</string>
     <string name="widget_add_cash">+ Nağd</string>
     <string name="widget_no_budget">Büdcə təyin et</string>
-    <string-array name="month_names">
-        <item>Yanvar</item>
-        <item>Fevral</item>
-        <item>Mart</item>
-        <item>Aprel</item>
-        <item>May</item>
-        <item>İyun</item>
-        <item>İyul</item>
-        <item>Avqust</item>
-        <item>Sentyabr</item>
-        <item>Oktyabr</item>
-        <item>Noyabr</item>
-        <item>Dekabr</item>
-    </string-array>
     <!-- Task 11: Wallet integration + review -->
     <string name="review_title">Yoxlanmalı</string>
     <string name="review_count">%1$d bildiriş</string>

@@ -44,6 +44,10 @@ interface ExpenseDao {
     )
     fun observeTotal(from: Long, to: Long): Flow<Long>
 
+    /** Timestamp of the oldest expense, or null when there is none. */
+    @Query("SELECT MIN(occurredAt) FROM expense")
+    suspend fun earliestOccurredAt(): Long?
+
     @Query("SELECT * FROM expense WHERE occurredAt >= :since ORDER BY occurredAt DESC")
     suspend fun sinceForQuickPicks(since: Long): List<Expense>
 

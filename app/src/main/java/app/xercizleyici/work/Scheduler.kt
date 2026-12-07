@@ -9,7 +9,8 @@ import app.xercizleyici.XercApp
 import app.xercizleyici.graph
 import kotlinx.coroutines.launch
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
 /** Schedules the daily and evening jobs as unique periodic work. */
@@ -19,11 +20,15 @@ object Scheduler {
     const val EVENING_NAME = "evening_worker"
     const val DAILY_MINUTES = 9 * 60
 
-    /** Minutes from [now] to the next [minuteOfDay]; a full day when it is exactly now. */
-    fun delayMinutes(now: LocalDateTime, minuteOfDay: Int): Long {
+    /**
+     * Minutes from [now] to the next [minuteOfDay] (local wall-clock time of [now]'s zone); a full day when
+     * it is exactly now. DST-aware: the target is resolved as a zoned date-time.
+     */
+    fun delayMinutes(now: ZonedDateTime, minuteOfDay: Int): Long {
         val from = now.withSecond(0).withNano(0)
-        var target = from.toLocalDate().atStartOfDay().plusMinutes(minuteOfDay.toLong())
-        if (!target.isAfter(from)) target = target.plusDays(1)
+        val time = LocalTime.of(minuteOfDay / 60, minuteOfDay % 60)
+        var target = from.toLocalDate().atTime(time).atZone(from.zone)
+        if (!target.isAfter(from)) target = from.toLocalDate().plusDays(1).atTime(time).atZone(from.zone)
         return Duration.between(from, target).toMinutes()
     }
 
@@ -35,25 +40,36 @@ object Scheduler {
             val scope = (app as? XercApp)?.appScope
             scope?.launch {
                 try {
-                    scheduleEvening(app, app.graph.settings.current().eveningReminderMinutes)
+                    val s = app.graph.settings.current()
+                    if (s.eveningReminderEnabled) {
+                        enqueue(
+                            app, EVENING_NAME, s.eveningReminderMinutes,
+                            ExistingPeriodicWorkPolicy.KEEP, EveningWorker::class.java,
+                        )
+                    }
                 } catch (e: Exception) {
                     Log.w(TAG, "Evening scheduling failed", e)
                 }
-            } ?: scheduleEvening(app, 21 * 60)
+            } ?: enqueue(app, EVENING_NAME, 21 * 60, ExistingPeriodicWorkPolicy.KEEP, EveningWorker::class.java)
         } catch (e: Exception) {
             Log.w(TAG, "Scheduling failed", e)
         }
     }
 
-    /** Also call when the reminder time changes in settings. */
-    fun scheduleEvening(context: Context, minuteOfDay: Int) {
+    /**
+     * Call when the evening toggle or time changes in settings: replaces the scheduled run
+     * (cancelled when [enabled] is false). Never throws.
+     */
+    fun rescheduleEvening(context: Context, enabled: Boolean, minutes: Int) {
         try {
-            enqueue(
-                context.applicationContext, EVENING_NAME, minuteOfDay,
-                ExistingPeriodicWorkPolicy.UPDATE, EveningWorker::class.java,
-            )
+            val app = context.applicationContext
+            if (!enabled) {
+                WorkManager.getInstance(app).cancelUniqueWork(EVENING_NAME)
+                return
+            }
+            enqueue(app, EVENING_NAME, minutes, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE, EveningWorker::class.java)
         } catch (e: Exception) {
-            Log.w(TAG, "Evening scheduling failed", e)
+            Log.w(TAG, "Evening rescheduling failed", e)
         }
     }
 
@@ -64,7 +80,7 @@ object Scheduler {
         policy: ExistingPeriodicWorkPolicy,
         worker: Class<out androidx.work.ListenableWorker>,
     ) {
-        val delay = delayMinutes(LocalDateTime.now(), minuteOfDay)
+        val delay = delayMinutes(ZonedDateTime.now(), minuteOfDay)
         val request = PeriodicWorkRequest.Builder(worker, 1, TimeUnit.DAYS)
             .setInitialDelay(delay, TimeUnit.MINUTES)
             .build()

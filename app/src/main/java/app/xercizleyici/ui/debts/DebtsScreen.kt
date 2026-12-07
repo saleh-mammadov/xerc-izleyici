@@ -104,7 +104,7 @@ fun DebtsScreen(
     onSettle: (Long) -> Unit,
     onAdd: (person: String, amountMinor: Long, direction: String, date: LocalDate, note: String?) -> Boolean,
 ) {
-    val months = stringArrayResource(R.array.t10_months)
+    val months = stringArrayResource(R.array.months_genitive)
     var showSheet by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(XercColors.Background).statusBarsPadding()) {
         ScreenHeader(

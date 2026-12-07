@@ -317,7 +317,7 @@ private fun CategoryRowItem(row: CategoryRow, onClick: () -> Unit) {
 @Composable
 private fun monthLabel(start: LocalDate?): String {
     if (start == null) return ""
-    val months = stringArrayResource(R.array.home_months)
+    val months = stringArrayResource(R.array.months_nominative)
     return stringResource(R.string.home_month_label, months[start.monthValue - 1], start.year)
 }
 

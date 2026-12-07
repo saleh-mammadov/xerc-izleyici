@@ -12,6 +12,11 @@ import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.ZoneId
 
+/** Number of Wallet notifications waiting in the review list ("N Wallet bildirişi yoxlanmalıdır"). */
+fun interface ReviewCountSource {
+    fun observe(): Flow<Int>
+}
+
 /** Everything the home screen reads; the app wires it to [AppGraph], tests use fakes. */
 interface HomeSources {
     fun today(): LocalDate
@@ -37,6 +42,9 @@ interface HomeSources {
 
     fun reviewCount(): Flow<Int>
 
+    /** Date of the oldest expense, to bound the "Hamısı" range; null when unknown or none. */
+    suspend fun earliestExpenseDate(): LocalDate? = null
+
     /** Not observable: re-read on every resume (spec 7.8). */
     fun listenerEnabled(): Boolean
 }
@@ -59,5 +67,6 @@ class GraphHomeSources(
     override fun debtTotals() = graph.debts.observeTotals()
     override fun settings() = graph.settings.settings
     override fun reviewCount() = review.observe()
+    override suspend fun earliestExpenseDate(): LocalDate? = graph.expenses.earliestDate()
     override fun listenerEnabled(): Boolean = ListenerStatus.isListenerEnabled(appContext)
 }

@@ -56,6 +56,7 @@ class HomeViewModelTest {
         assertEquals(15_000L, s.spentMinor)
         assertEquals(LocalDate.of(2026, 12, 1), s.monthStart)
         assertFalse(s.canGoNext)
+        assertEquals(dec.range(), s.categoryRange)
     }
 
     @Test
@@ -76,6 +77,7 @@ class HomeViewModelTest {
         // Header still shows the monthly numbers; change % is MONTH only.
         assertEquals(10_000L, s.spentMinor)
         assertTrue(s.categories.all { it.changePercent == null })
+        assertEquals(DateRange(LocalDate.of(2026, 11, 30), LocalDate.of(2026, 12, 7)), s.categoryRange)
     }
 
     @Test

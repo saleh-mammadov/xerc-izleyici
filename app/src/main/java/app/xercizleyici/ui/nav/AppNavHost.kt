@@ -1,12 +1,8 @@
 package app.xercizleyici.ui.nav
 
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -55,15 +51,4 @@ fun AppNavHost(nav: NavHostController, startDestination: String, modifier: Modif
             rawGraph(nav)
         }
     }
-}
-
-/** Temporary screen body used by stub graphs until the real screen exists. */
-@Composable
-fun PlaceholderScreen(name: String) {
-    Text(
-        text = name,
-        style = MaterialTheme.typography.titleLarge,
-        color = XercColors.TextPrimary,
-        modifier = Modifier.fillMaxSize().wrapContentSize(),
-    )
 }

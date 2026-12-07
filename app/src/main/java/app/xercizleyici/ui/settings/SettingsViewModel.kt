@@ -11,6 +11,7 @@ import app.xercizleyici.R
 import app.xercizleyici.graph
 import app.xercizleyici.settings.AppSettings
 import app.xercizleyici.work.BackupWorker
+import app.xercizleyici.work.Scheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -70,7 +71,16 @@ class SettingsViewModel(private val context: Context) : ViewModel() {
     }
 
     fun update(transform: (AppSettings) -> AppSettings) {
-        viewModelScope.launch(Dispatchers.IO) { settingsStore.update(transform) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val before = settingsStore.current()
+            settingsStore.update(transform)
+            val after = settingsStore.current()
+            if (before.eveningReminderEnabled != after.eveningReminderEnabled ||
+                before.eveningReminderMinutes != after.eveningReminderMinutes
+            ) {
+                Scheduler.rescheduleEvening(context, after.eveningReminderEnabled, after.eveningReminderMinutes)
+            }
+        }
     }
 
     fun onBackupFolderChosen(uri: Uri) {

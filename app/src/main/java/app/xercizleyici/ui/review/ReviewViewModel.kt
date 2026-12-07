@@ -1,5 +1,6 @@
 package app.xercizleyici.ui.review
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -11,6 +12,8 @@ import app.xercizleyici.data.repo.ReviewEntry
 import app.xercizleyici.data.repo.ReviewRepository
 import app.xercizleyici.domain.AmountExpression
 import app.xercizleyici.graph
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -28,28 +31,56 @@ class ReviewViewModel(private val repo: ReviewRepository, categories: CategoryRe
         ReviewUiState(e, c, loaded = true)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReviewUiState())
 
-    /** Returns false (nothing saved) when [amountText] is not a positive amount. */
-    fun addAsExpense(reviewId: Long, amountText: String, categoryId: Long): Boolean {
+    /**
+     * Returns true only after the write completed; false (nothing saved) when [amountText] is not a positive
+     * amount or the write failed.
+     */
+    suspend fun addAsExpense(reviewId: Long, amountText: String, categoryId: Long): Boolean {
         val minor = AmountExpression.evaluate(amountText)?.takeIf { it > 0 } ?: return false
-        viewModelScope.launch { repo.addAsExpense(reviewId, minor, categoryId) }
-        return true
+        return write { repo.addAsExpense(reviewId, minor, categoryId) != null }
     }
 
-    fun setAzn(reviewId: Long, amountText: String): Boolean {
+    /** True only after the ₼ amount was stored. */
+    suspend fun setAzn(reviewId: Long, amountText: String): Boolean {
         val minor = AmountExpression.evaluate(amountText)?.takeIf { it > 0 } ?: return false
-        viewModelScope.launch { repo.setAznAmount(reviewId, minor) }
-        return true
+        return write { repo.setAznAmount(reviewId, minor) }
     }
 
     fun keep(reviewId: Long) {
-        viewModelScope.launch { repo.keepDuplicate(reviewId) }
+        launchLogged { repo.keepDuplicate(reviewId) }
     }
 
     fun dismiss(reviewId: Long) {
-        viewModelScope.launch { repo.dismiss(reviewId) }
+        launchLogged { repo.dismiss(reviewId) }
+    }
+
+    /** Runs [block] in the view model scope (so leaving the screen does not cancel the write) and awaits it. */
+    private suspend fun write(block: suspend () -> Boolean): Boolean =
+        viewModelScope.async {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Review write failed", e)
+                false
+            }
+        }.await()
+
+    private fun launchLogged(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Review action failed", e)
+            }
+        }
     }
 
     companion object {
+        private const val TAG = "ReviewViewModel"
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val graph = checkNotNull(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]).graph

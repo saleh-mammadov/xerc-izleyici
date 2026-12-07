@@ -6,6 +6,11 @@ import androidx.documentfile.provider.DocumentFile
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
+/** Suffix of the file a backup is written to before it replaces the real one. */
+private const val TMP_SUFFIX = ".tmp"
 
 /** Where weekly backups go: a folder holding `xerc-izleyici-YYYY-MM-DD.json` files. */
 interface BackupTarget {
@@ -24,7 +29,15 @@ class FileBackupTarget(private val dir: File) : BackupTarget {
 
     override fun write(name: String, writer: (OutputStream) -> Unit) {
         if (!dir.isDirectory) throw IOException("Backup folder missing")
-        File(dir, name).outputStream().use(writer)
+        // Write aside, then replace: a failed write keeps the old same-day file.
+        val tmp = File(dir, "$name$TMP_SUFFIX")
+        try {
+            tmp.outputStream().use(writer)
+            Files.move(tmp.toPath(), File(dir, name).toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } catch (e: Exception) {
+            tmp.delete()
+            throw e
+        }
     }
 
     override fun delete(name: String) {
@@ -46,11 +59,15 @@ class DocumentTreeBackupTarget(private val context: Context, treeUri: Uri) : Bac
 
     override fun write(name: String, writer: (OutputStream) -> Unit) {
         val dir = folder()
-        dir.findFile(name)?.delete()
-        val file = dir.createFile("application/json", name) ?: throw IOException("Cannot create $name")
-        val out = context.contentResolver.openOutputStream(file.uri) ?: throw IOException("Cannot open $name")
+        // Write aside, then replace: a failed write keeps the old same-day file.
+        val tmpName = "$name$TMP_SUFFIX"
+        dir.findFile(tmpName)?.delete()
+        val file = dir.createFile("application/octet-stream", tmpName) ?: throw IOException("Cannot create $name")
         try {
+            val out = context.contentResolver.openOutputStream(file.uri) ?: throw IOException("Cannot open $name")
             out.use(writer)
+            dir.findFile(name)?.delete()
+            if (!file.renameTo(name)) throw IOException("Cannot rename to $name")
         } catch (e: Exception) {
             file.delete()
             throw e

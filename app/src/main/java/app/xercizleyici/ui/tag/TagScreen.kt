@@ -53,7 +53,7 @@ fun TagRoute(name: String, onBack: () -> Unit) {
 /** Stitch `13-tag-travel`. */
 @Composable
 fun TagScreen(state: TagUiState, onBack: () -> Unit) {
-    val months = stringArrayResource(R.array.t10_months)
+    val months = stringArrayResource(R.array.months_genitive)
     Column(Modifier.fillMaxSize().background(XercColors.Background).statusBarsPadding()) {
         ScreenHeader(
             title = stringResource(R.string.tag_title, state.name),

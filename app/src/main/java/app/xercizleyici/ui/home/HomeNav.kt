@@ -1,6 +1,7 @@
 package app.xercizleyici.ui.home
 
 import android.util.Log
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -10,8 +11,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import app.xercizleyici.capture.ListenerStatus
 import app.xercizleyici.ui.entry.QuickEntryActivity
 import app.xercizleyici.ui.nav.Routes
+import java.time.LocalDate
 
 fun NavGraphBuilder.homeGraph(nav: NavController) {
     composable(Routes.HOME) {
@@ -19,7 +22,19 @@ fun NavGraphBuilder.homeGraph(nav: NavController) {
         val vm: HomeViewModel = viewModel(factory = HomeViewModel.factory(context))
         val state by vm.state.collectAsStateWithLifecycle()
         // Spec 7.8: re-check notification access whenever the screen comes back.
-        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshListener() }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            vm.refreshListener()
+            // Spec 7.8: a listener that was killed stays dead until rebound.
+            if (ListenerStatus.isListenerEnabled(context)) ListenerStatus.requestRebind(context)
+        }
+        LaunchedEffect(Unit) {
+            HomePeriodRequest.periodStartEpochDay.collect { day ->
+                if (day != null) {
+                    vm.showPeriodContaining(LocalDate.ofEpochDay(day))
+                    HomePeriodRequest.periodStartEpochDay.value = null
+                }
+            }
+        }
         HomeScreen(
             state = state,
             actions = HomeActions(
@@ -28,10 +43,10 @@ fun NavGraphBuilder.homeGraph(nav: NavController) {
                 onFixListener = { nav.navigate(Routes.setup(1)) },
                 onReview = { nav.navigate(Routes.REVIEW) },
                 onBackup = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
-                onCategory = { id -> nav.navigate(Routes.category(id)) },
+                onCategory = { id -> nav.navigate(Routes.category(id, state.categoryRange)) },
                 onAddExpense = {
                     try {
-                        context.startActivity(QuickEntryActivity.newIntent(context, null))
+                        context.startActivity(QuickEntryActivity.newIntent(context))
                     } catch (e: Exception) {
                         Log.w("HomeNav", "QuickEntryActivity failed to start", e)
                     }

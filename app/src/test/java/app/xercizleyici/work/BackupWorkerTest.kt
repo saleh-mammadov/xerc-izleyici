@@ -68,4 +68,17 @@ class BackupWorkerTest {
         assertFalse(ok)
         assertTrue(settings.current().lastBackupFailed)
     }
+
+    @Test
+    fun failedWrite_keepsOldSameDayFile() = runTest {
+        val dir = tmp.newFolder()
+        val old = java.io.File(dir, "xerc-izleyici-2026-12-06.json").apply { writeText("OLD") }
+        val target = FileBackupTarget(dir)
+
+        val failed = runCatching { target.write(old.name) { out -> out.write("par".toByteArray()); error("disk full") } }
+
+        assertTrue(failed.isFailure)
+        assertEquals("OLD", old.readText())
+        assertEquals(listOf(old.name), dir.list()!!.toList())
+    }
 }

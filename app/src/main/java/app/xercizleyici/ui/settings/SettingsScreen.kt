@@ -95,7 +95,10 @@ fun SettingsRoute(onCategories: () -> Unit, onDebts: () -> Unit, onRaw: () -> Un
                     uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                 )
             } catch (e: SecurityException) {
+                // Without a persisted permission the weekly backup could never write: do not save the folder.
                 android.util.Log.w("Settings", "Persist permission failed", e)
+                Toast.makeText(context, context.getString(R.string.set_folder_failed), Toast.LENGTH_SHORT).show()
+                return@rememberLauncherForActivityResult
             }
             vm.onBackupFolderChosen(uri)
         }
@@ -211,8 +214,18 @@ fun SettingsScreen(
                 }
             }
             val last = state.lastRawPostTime?.let { formatWhen(it, now) }
+            val settingsContext = LocalContext.current
             IconTitleRow(Icons.Outlined.NotificationsActive, if (listenerEnabled) XercColors.Remaining else XercColors.Spent, title,
-                subtitle = last?.let { stringResource(R.string.set_last_auto, it) } ?: stringResource(R.string.set_last_auto_none))
+                subtitle = last?.let { stringResource(R.string.set_last_auto, it) } ?: stringResource(R.string.set_last_auto_none),
+                onClick = if (listenerEnabled) null else {
+                    {
+                        try {
+                            settingsContext.startActivity(ListenerStatus.settingsIntent())
+                        } catch (e: Exception) {
+                            android.util.Log.w("Settings", "Notification access settings unavailable", e)
+                        }
+                    }
+                })
             Divider()
             NavRow(Icons.AutoMirrored.Outlined.ReceiptLong, stringResource(R.string.set_raw), onClick = onRaw)
             Divider()
@@ -296,8 +309,8 @@ private fun RowIcon(icon: ImageVector, tint: Color = XercColors.TextSecondary) {
 }
 
 @Composable
-private fun IconTitleRow(icon: ImageVector, tint: Color, title: AnnotatedString, subtitle: String) {
-    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+private fun IconTitleRow(icon: ImageVector, tint: Color, title: AnnotatedString, subtitle: String, onClick: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         RowIcon(icon, tint)
         Column(Modifier.weight(1f)) {
             Text(title, style = T10.Body, color = XercColors.TextPrimary)
