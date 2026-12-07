@@ -158,4 +158,32 @@
     <string name="cat_count">%1$d kateqoriya</string>
     <string name="cat_rename">%1$s adını dəyiş</string>
     <string name="cat_rename_title">Kateqoriyanın adı</string>
+    <!-- Task 11: Wallet integration + review -->
+    <string name="review_title">Yoxlanmalı</string>
+    <string name="review_count">%1$d bildiriş</string>
+    <string name="review_empty">Yoxlanacaq bildiriş yoxdur</string>
+    <string name="review_unparsed">Oxunmadı</string>
+    <string name="review_duplicate">Ola bilsin təkrardır</string>
+    <string name="review_needs_azn">₼ məbləğini daxil et</string>
+    <string name="review_refund">Geri qaytarma</string>
+    <string name="review_add_expense">Xərc kimi əlavə et</string>
+    <string name="review_keep_expense">Xərc kimi saxla</string>
+    <string name="review_delete">Sil</string>
+    <string name="review_keep">Saxla</string>
+    <string name="review_confirm">Təsdiqlə</string>
+    <string name="review_amount_label">Məbləğ (₼)</string>
+    <string name="review_amount_hint">0,00 ₼</string>
+    <string name="review_sheet_save">Əlavə et</string>
+    <string name="review_today">Bu gün, %1$s</string>
+    <string name="review_yesterday">Dünən, %1$s</string>
+    <string name="review_unknown_merchant">Naməlum mağaza</string>
+    <string name="review_amount_foreign">%1$s %2$s</string>
+    <string name="wallet_notif_known">%1$s %2$s → %3$s</string>
+    <string name="wallet_notif_known_text">Avtomatik qeyd edildi</string>
+    <string name="wallet_notif_new">Yeni mağaza: %1$s %2$s</string>
+    <string name="wallet_notif_new_text">Kateqoriya seç</string>
+    <string name="wallet_notif_price">%1$s %2$s → %3$s. Yenilənsin?</string>
+    <string name="wallet_notif_price_action">Yenilə</string>
+    <string name="wallet_notif_price_done">%1$s yeniləndi: %2$s</string>
+    <string name="wallet_notif_unknown_merchant">Mağaza</string>
 </resources>
