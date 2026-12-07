@@ -158,4 +158,39 @@
     <string name="cat_count">%1$d kateqoriya</string>
     <string name="cat_rename">%1$s adını dəyiş</string>
     <string name="cat_rename_title">Kateqoriyanın adı</string>
+
+    <!-- Task 13: reminders, alerts, month summary, widget -->
+    <string name="alert80_title">Büdcənin 80%-i xərcləndi</string>
+    <string name="alert80_text">Qalan: %1$s</string>
+    <string name="alert100_title">Aylıq büdcə bitdi</string>
+    <string name="alert100_text">Büdcə %1$s, xərclənən %2$s</string>
+    <string name="sub_reminder_title">Abunəlik xatırlatması</string>
+    <string name="sub_reminder_text">Sabah %1$s %2$s ödəniləcək</string>
+    <string name="summary_title">Ay xülasəsi</string>
+    <string name="summary_text_left">%1$s: %2$s xərcləndi, büdcədən %3$s qaldı</string>
+    <string name="summary_text_over">%1$s: %2$s xərcləndi, büdcəni %3$s aşdın</string>
+    <string name="summary_top_category">, ən çox %1$s</string>
+    <string name="evening_title">Bu gün nağd xərcin olub?</string>
+    <string name="evening_text">Yazmasan, bu gün nağd xərc qeydə alınmayıb.</string>
+    <string name="evening_action">Xərc yaz</string>
+    <string name="widget_label">Xərc izləyici</string>
+    <string name="widget_description">Bu ayın qalan büdcəsi və nağd xərc düyməsi</string>
+    <string name="widget_this_month">Bu ay</string>
+    <string name="widget_remaining">Qalan</string>
+    <string name="widget_add_cash">+ Nağd</string>
+    <string name="widget_no_budget">Büdcə təyin et</string>
+    <string-array name="month_names">
+        <item>Yanvar</item>
+        <item>Fevral</item>
+        <item>Mart</item>
+        <item>Aprel</item>
+        <item>May</item>
+        <item>İyun</item>
+        <item>İyul</item>
+        <item>Avqust</item>
+        <item>Sentyabr</item>
+        <item>Oktyabr</item>
+        <item>Noyabr</item>
+        <item>Dekabr</item>
+    </string-array>
 </resources>
