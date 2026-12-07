@@ -190,6 +190,46 @@ class WalletIngestTest {
     }
 
     @Test
+    fun usdSubscription_afterScheduledCharge_convertsNotDuplicates() = runTest {
+        today = LocalDate.of(2026, 12, 1)
+        val subId = subs.upsert(Subscription(name = "Netflix", amountMinor = 1500, dayOfMonth = 5))
+        today = LocalDate.of(2026, 12, 6)
+        subs.chargeDue()
+        val charged = all().single()
+        assertEquals(ExpenseSource.SUBSCRIPTION, charged.source)
+
+        val outcome = ingest("Netflix", "$9.99", at(LocalDate.of(2026, 12, 6), 9))
+
+        outcome as WalletOutcome.NeedsReview
+        val e = all().single()
+        assertEquals(charged.id, e.id)
+        assertEquals(ExpenseSource.WALLET, e.source)
+        assertEquals("USD", e.currency)
+        assertEquals(999L, e.amountMinor)
+        assertEquals(ExpenseStatus.NEEDS_AZN, e.status)
+        assertNotNull(e.rawNotificationId)
+        assertEquals(subId, e.subscriptionId)
+        assertEquals(e.id, db.reviewItemDao().getById(outcome.reviewId)!!.expenseId)
+    }
+
+    @Test
+    fun usdSubscription_first_thenChargeDue_noSecond() = runTest {
+        today = LocalDate.of(2026, 12, 1)
+        val subId = subs.upsert(Subscription(name = "Netflix", amountMinor = 1500, dayOfMonth = 5))
+
+        val outcome = ingest("Netflix", "$9.99", at(LocalDate.of(2026, 12, 5), 8))
+        today = LocalDate.of(2026, 12, 6)
+        val charged = subs.chargeDue()
+
+        outcome as WalletOutcome.NeedsReview
+        assertTrue(charged.isEmpty())
+        val e = all().single()
+        assertEquals(ExpenseStatus.NEEDS_AZN, e.status)
+        assertEquals(subId, e.subscriptionId)
+        assertNotNull(db.subscriptionDao().getById(subId)!!.lastChargedEpochDay)
+    }
+
+    @Test
     fun priceChange_detected() = runTest {
         today = LocalDate.of(2026, 12, 1)
         val subId = subs.upsert(Subscription(name = "Spotify", amountMinor = 999, dayOfMonth = 5))

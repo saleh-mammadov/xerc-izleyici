@@ -78,15 +78,23 @@ internal class WalletIngest(
             return@withTransaction review(rawId, id, ReviewReason.POSSIBLE_DUPLICATE)
         }
 
+        val sub = matchSubscription(merchant, at)
+
         if (!isAzn) {
-            val id = expenses.insert(
-                newExpense(parsed.amountMinor, parsed.currency, categoryFor(key).first, merchant, at, rawId)
-                    .copy(status = ExpenseStatus.NEEDS_AZN),
-            )
+            val id = if (sub != null) {
+                applySubscription(
+                    sub.first, sub.second, parsed.amountMinor, parsed.currency, ExpenseStatus.NEEDS_AZN,
+                    merchant, at, rawId,
+                ).first
+            } else {
+                expenses.insert(
+                    newExpense(parsed.amountMinor, parsed.currency, categoryFor(key).first, merchant, at, rawId)
+                        .copy(status = ExpenseStatus.NEEDS_AZN),
+                )
+            }
             return@withTransaction review(rawId, id, ReviewReason.NEEDS_AZN)
         }
 
-        val sub = matchSubscription(merchant, at)
         if (sub != null) return@withTransaction recordForSubscription(sub.first, sub.second, parsed.amountMinor, merchant, at, rawId)
 
         val (categoryId, known) = categoryFor(key)
@@ -155,17 +163,33 @@ internal class WalletIngest(
         at: Long,
         rawId: Long,
     ): WalletOutcome.Recorded {
+        val priceChange = if (amountMinor != sub.amountMinor) {
+            PriceChange(sub.id, sub.name, sub.amountMinor, amountMinor)
+        } else null
+        val (id, categoryId) = applySubscription(sub, due, amountMinor, "AZN", ExpenseStatus.OK, merchant, at, rawId)
+        return WalletOutcome.Recorded(id, categoryId, merchant, amountMinor, "AZN", true, priceChange)
+    }
+
+    /**
+     * Writes a Wallet payment for [sub] (any currency): converts a scheduled charge of the window, or inserts
+     * a new row (linked to the subscription and marking it charged unless this month already has a payment).
+     * Returns (expense id, category id).
+     */
+    private suspend fun applySubscription(
+        sub: Subscription,
+        due: LocalDate,
+        amountMinor: Long,
+        currency: String,
+        status: String,
+        merchant: String?,
+        at: Long,
+        rawId: Long,
+    ): Pair<Long, Long> {
         val from = due.minusDays(MATCH_DAYS).startMillis()
         val to = due.plusDays(MATCH_DAYS + 1).startMillis()
         val linked = expenses.bySubscriptionBetween(sub.id, from, to)
         val scheduled = linked.firstOrNull { it.source == ExpenseSource.SUBSCRIPTION }
-        val priceChange = if (amountMinor != sub.amountMinor) {
-            PriceChange(sub.id, sub.name, sub.amountMinor, amountMinor)
-        } else null
-
-        val id: Long
-        val categoryId: Long
-        when {
+        return when {
             scheduled != null -> {
                 // The scheduled charge already counted this payment: turn it into the Wallet expense.
                 expenses.update(
@@ -174,29 +198,32 @@ internal class WalletIngest(
                         rawNotificationId = rawId,
                         merchant = merchant,
                         amountMinor = amountMinor,
+                        currency = currency,
+                        status = status,
                         occurredAt = at,
                     ),
                 )
-                id = scheduled.id
-                categoryId = scheduled.categoryId
+                scheduled.id to scheduled.categoryId
             }
             linked.isNotEmpty() -> {
                 // This month's payment is already recorded: a further payment is a separate expense.
-                id = expenses.insert(newExpense(amountMinor, "AZN", sub.categoryId, merchant, at, rawId))
-                categoryId = sub.categoryId
+                val id = expenses.insert(
+                    newExpense(amountMinor, currency, sub.categoryId, merchant, at, rawId).copy(status = status),
+                )
+                id to sub.categoryId
             }
             else -> {
-                id = expenses.insert(
-                    newExpense(amountMinor, "AZN", sub.categoryId, merchant, at, rawId).copy(subscriptionId = sub.id),
+                val id = expenses.insert(
+                    newExpense(amountMinor, currency, sub.categoryId, merchant, at, rawId)
+                        .copy(subscriptionId = sub.id, status = status),
                 )
-                categoryId = sub.categoryId
                 val dueDay = due.toEpochDay()
                 if ((sub.lastChargedEpochDay ?: Long.MIN_VALUE) < dueDay) {
                     db.subscriptionDao().upsert(sub.copy(lastChargedEpochDay = dueDay))
                 }
+                id to sub.categoryId
             }
         }
-        return WalletOutcome.Recorded(id, categoryId, merchant, amountMinor, "AZN", true, priceChange)
     }
 
     private fun LocalDate.startMillis(): Long = atStartOfDay(zone).toInstant().toEpochMilli()
