@@ -8,8 +8,10 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
@@ -42,6 +44,13 @@ fun BottomBar(nav: NavController, currentRoute: String?) {
                 },
                 icon = { Icon(item.icon, contentDescription = null) },
                 label = { Text(label) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = XercColors.Remaining,
+                    selectedTextColor = XercColors.Remaining,
+                    unselectedIconColor = XercColors.TextSecondary,
+                    unselectedTextColor = XercColors.TextSecondary,
+                    indicatorColor = Color.Transparent,
+                ),
             )
         }
     }
