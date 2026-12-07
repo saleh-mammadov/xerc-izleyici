@@ -2,6 +2,7 @@ package app.xercizleyici
 
 import android.content.Context
 import app.xercizleyici.data.AppDatabase
+import app.xercizleyici.data.backup.BackupRepository
 import app.xercizleyici.data.repo.BudgetRepository
 import app.xercizleyici.data.repo.CategoryRepository
 import app.xercizleyici.data.repo.DebtRepository
@@ -23,4 +24,5 @@ class AppGraph(context: Context) {
     val tags: TagRepository by lazy { TagRepository(db) }
     val debts: DebtRepository by lazy { DebtRepository(db) }
     val subscriptions: SubscriptionRepository by lazy { SubscriptionRepository(db) }
+    val backup: BackupRepository by lazy { BackupRepository(db, settings) }
 }
