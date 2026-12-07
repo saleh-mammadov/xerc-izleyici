@@ -38,6 +38,8 @@ data class CategoryUiState(
     /** All categories in fixed order (category picker sheet). */
     val allCategories: List<Category> = emptyList(),
     val range: DateRange? = null,
+    /** True when the range came from the route (e.g. Home's period), not the current budget period. */
+    val customRange: Boolean = false,
     /** Newest first. */
     val items: List<ExpenseWithTags> = emptyList(),
     /** AZN total; `NEEDS_AZN` and foreign-currency rows are not counted. */
@@ -47,6 +49,9 @@ data class CategoryUiState(
 sealed interface CategoryEvent {
     /** Show "Xərc silindi" with "Geri al"; [deleted] is what undo restores. */
     data class Deleted(val deleted: DeletedExpense) : CategoryEvent
+
+    /** Show "Kateqoriya dəyişdi" with "Geri al"; [change] is what undo restores. */
+    data class Recategorized(val change: CategoryChange) : CategoryEvent
 }
 
 /** Expenses of one category in the current budget period (spec 7.7, 7.12d.7–8). */
@@ -55,7 +60,9 @@ class CategoryViewModel(
     private val categoryId: Long,
     private val expenses: ExpenseRepository,
     categories: CategoryRepository,
+    private val rules: MerchantRuleAccess,
     range: suspend () -> DateRange,
+    private val customRange: Boolean = false,
 ) : ViewModel() {
     private val _state = MutableStateFlow(CategoryUiState())
     val state: StateFlow<CategoryUiState> = _state.asStateFlow()
@@ -75,6 +82,7 @@ class CategoryViewModel(
                         category = cats.firstOrNull { it.id == categoryId },
                         allCategories = cats.sortedBy { it.sortOrder },
                         range = r,
+                        customRange = customRange,
                         items = items,
                         totalMinor = items.asSequence().map { it.expense }
                             .filter { it.currency == "AZN" && it.status != ExpenseStatus.NEEDS_AZN }
@@ -112,30 +120,53 @@ class CategoryViewModel(
         }
     }
 
-    /** Swipe right → picker: changes the category and learns the merchant rule. */
+    /** Swipe right → picker: changes the category, learns the merchant rule and offers undo. */
     fun setCategory(expenseId: Long, newCategoryId: Long): Job = viewModelScope.launch {
         try {
+            val expense = _state.value.items.firstOrNull { it.expense.id == expenseId }?.expense
+            if (expense == null || expense.categoryId == newCategoryId) return@launch
+            val change = captureCategoryChange(expense, rules)
             expenses.setCategory(expenseId, newCategoryId)
+            _events.trySend(CategoryEvent.Recategorized(change))
         } catch (e: Exception) {
             Log.w(TAG, "Category change failed", e)
+        }
+    }
+
+    /** A category change made elsewhere (the edit sheet) that should also get "Geri al". */
+    fun offerCategoryUndo(change: CategoryChange) {
+        _events.trySend(CategoryEvent.Recategorized(change))
+    }
+
+    /** "Geri al" after a category change: old category back and the merchant rule as it was. */
+    fun undoCategory(change: CategoryChange): Job = viewModelScope.launch {
+        try {
+            undoCategoryChange(change, expenses, rules)
+        } catch (e: Exception) {
+            Log.w(TAG, "Category undo failed", e)
         }
     }
 
     companion object {
         private const val TAG = "CategoryViewModel"
 
-        fun factory(categoryId: Long): ViewModelProvider.Factory = viewModelFactory {
+        /** [explicitRange] from the route; null = the current budget period. */
+        fun factory(categoryId: Long, explicitRange: DateRange? = null): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val graph = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]!!.graph
                 CategoryViewModel(
                     categoryId = categoryId,
                     expenses = graph.expenses,
                     categories = graph.categories,
+                    rules = RoomMerchantRuleAccess(graph.db),
+                    customRange = explicitRange != null,
                     range = {
+                        explicitRange ?: run {
                         val today = LocalDate.now(ZoneId.systemDefault())
                         graph.budget.currentPeriod()?.let {
                             DateRange(LocalDate.ofEpochDay(it.startEpochDay), LocalDate.ofEpochDay(it.endEpochDayExclusive))
                         } ?: PeriodMath.periodContaining(today, graph.settings.current().periodStartDay)
+                        }
                     },
                 )
             }

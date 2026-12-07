@@ -67,6 +67,7 @@ import app.xercizleyici.data.repo.ExpenseWithTags
 import app.xercizleyici.domain.MoneyFormat
 import app.xercizleyici.ui.entry.QuickEntryActivity
 import app.xercizleyici.ui.entry.expenseTimeLabel
+import app.xercizleyici.ui.entry.localDateLabel
 import app.xercizleyici.ui.kit.KitColors
 import app.xercizleyici.ui.kit.KitText
 import app.xercizleyici.ui.kit.MoneyText
@@ -91,20 +92,26 @@ fun CategoryScreen(vm: CategoryViewModel, onBack: () -> Unit) {
     val snackbar = remember { SnackbarHostState() }
     val deletedText = stringResource(R.string.category_deleted)
     val undoText = stringResource(R.string.category_undo)
+    val changedText = stringResource(R.string.category_changed)
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var recategorizingId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(vm) {
         vm.events.collectLatest { event ->
-            when (event) {
-                is CategoryEvent.Deleted -> {
-                    snackbar.currentSnackbarData?.dismiss()
-                    // Exactly 5 s (spec 7.12d.8): M3 durations are 4 s / 10 s, so time it ourselves.
-                    val result = withTimeoutOrNull(UNDO_WINDOW_MS) {
-                        snackbar.showSnackbar(deletedText, actionLabel = undoText, duration = SnackbarDuration.Indefinite)
-                    }
-                    if (result == null) snackbar.currentSnackbarData?.dismiss()
-                    if (result == SnackbarResult.ActionPerformed) vm.undo(event.deleted)
+            val message = when (event) {
+                is CategoryEvent.Deleted -> deletedText
+                is CategoryEvent.Recategorized -> changedText
+            }
+            snackbar.currentSnackbarData?.dismiss()
+            // Exactly 5 s (spec 7.12d.8): M3 durations are 4 s / 10 s, so time it ourselves.
+            val result = withTimeoutOrNull(UNDO_WINDOW_MS) {
+                snackbar.showSnackbar(message, actionLabel = undoText, duration = SnackbarDuration.Indefinite)
+            }
+            if (result == null) snackbar.currentSnackbarData?.dismiss()
+            if (result == SnackbarResult.ActionPerformed) {
+                when (event) {
+                    is CategoryEvent.Deleted -> vm.undo(event.deleted)
+                    is CategoryEvent.Recategorized -> vm.undoCategory(event.change)
                 }
             }
         }
@@ -138,7 +145,13 @@ fun CategoryScreen(vm: CategoryViewModel, onBack: () -> Unit) {
                 )
             }
             item(key = "summary") {
-                Summary(totalMinor = state.totalMinor, count = state.items.size)
+                Summary(
+                    label = state.range?.takeIf { state.customRange }?.let { r ->
+                        stringResource(R.string.category_spent_range, localDateLabel(r.start), localDateLabel(r.endExclusive.minusDays(1)))
+                    } ?: stringResource(R.string.category_spent_period),
+                    totalMinor = state.totalMinor,
+                    count = state.items.size,
+                )
                 Spacer(Modifier.size(8.dp))
             }
             if (!state.loading && state.items.isEmpty()) {
@@ -167,7 +180,12 @@ fun CategoryScreen(vm: CategoryViewModel, onBack: () -> Unit) {
     }
 
     editingId?.let { id ->
-        EditExpenseSheet(expenseId = id, onDismiss = { editingId = null }, onDelete = { vm.delete(it) })
+        EditExpenseSheet(
+            expenseId = id,
+            onDismiss = { editingId = null },
+            onDelete = { vm.delete(it) },
+            onCategoryChanged = vm::offerCategoryUndo,
+        )
     }
 
     recategorizingId?.let { id ->
@@ -218,11 +236,11 @@ private fun RoundButton(icon: ImageVector, description: String, onClick: () -> U
 }
 
 @Composable
-private fun Summary(totalMinor: Long, count: Int) {
+private fun Summary(label: String, totalMinor: Long, count: Int) {
     SectionCard(contentPadding = 20.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.category_spent_period), style = KitText.LabelLg.copy(fontWeight = FontWeight.Normal), color = XercColors.TextSecondary)
+                Text(label, style = KitText.LabelLg.copy(fontWeight = FontWeight.Normal), color = XercColors.TextSecondary)
                 MoneyText(totalMinor, XercColors.TextPrimary, KitText.DisplayMd.copy(fontSize = 32.sp, lineHeight = 40.sp))
             }
             Column(horizontalAlignment = Alignment.End) {

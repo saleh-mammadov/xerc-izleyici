@@ -17,6 +17,10 @@ import app.xercizleyici.domain.DateRange
 import app.xercizleyici.domain.MoneyFormat
 import app.xercizleyici.domain.QuickPick
 import app.xercizleyici.graph
+import app.xercizleyici.ui.category.CategoryChange
+import app.xercizleyici.ui.category.MerchantRuleAccess
+import app.xercizleyici.ui.category.RoomMerchantRuleAccess
+import app.xercizleyici.ui.category.captureCategoryChange
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,6 +62,8 @@ data class EntryUiState(
     val saved: Boolean = false,
     /** Edit mode: the expense no longer exists; the host closes the form without feedback. */
     val missing: Boolean = false,
+    /** Edit mode: set after a save that changed the category, so the caller can offer "Geri al". */
+    val categoryChange: CategoryChange? = null,
 ) {
     /**
      * Error shown under the amount: after a rejected save, or live for a finished calculation
@@ -81,6 +87,7 @@ data class EntryUiState(
 class EntryViewModel(
     private val expenses: ExpenseRepository,
     categories: CategoryRepository,
+    private val rules: MerchantRuleAccess,
     private val tags: TagRepository,
     private val loadExpense: suspend (Long) -> ExpenseWithTags?,
     private val expenseId: Long?,
@@ -131,7 +138,7 @@ class EntryViewModel(
             return
         }
         val e = loaded.expense
-        val expression = MoneyFormat.formatPlain(e.amountMinor).filterNot { it == ' ' }
+        val expression = MoneyFormat.formatPlain(e.amountMinor).filterNot { it.isWhitespace() || it == ' ' || it == ' ' }
         _state.update {
             it.copy(
                 loading = false,
@@ -296,15 +303,19 @@ class EntryViewModel(
         return viewModelScope.launch {
             try {
                 val edited = original
+                var change: CategoryChange? = null
                 if (edited == null) {
                     expenses.addManual(amount, categoryId, note, at, tagNames)
                 } else {
                     val e = edited.expense
                     expenses.update(e.copy(amountMinor = amount, categoryId = categoryId, note = note, occurredAt = at), tagNames)
-                    // A category change teaches the merchant rule (spec 7.3).
-                    if (categoryId != e.categoryId) expenses.setCategory(e.id, categoryId)
+                    // A category change teaches the merchant rule (spec 7.3); keep what undo needs.
+                    if (categoryId != e.categoryId) {
+                        change = captureCategoryChange(e, rules)
+                        expenses.setCategory(e.id, categoryId)
+                    }
                 }
-                _state.update { it.copy(saving = false, saved = true) }
+                _state.update { it.copy(saving = false, saved = true, categoryChange = change) }
             } catch (e: Exception) {
                 Log.w(TAG, "Save failed", e)
                 _state.update { it.copy(saving = false) }
@@ -341,6 +352,7 @@ class EntryViewModel(
                 EntryViewModel(
                     expenses = graph.expenses,
                     categories = graph.categories,
+                    rules = RoomMerchantRuleAccess(graph.db),
                     tags = graph.tags,
                     loadExpense = { id ->
                         graph.db.expenseDao().getById(id)?.let { e ->

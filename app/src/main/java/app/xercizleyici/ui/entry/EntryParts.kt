@@ -77,6 +77,14 @@ internal fun expenseTimeLabel(millis: Long, now: Long = System.currentTimeMillis
     }
 }
 
+/** "30 noyabr" (year added when not the current one). */
+@Composable
+internal fun localDateLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String {
+    val month = stringArrayResource(R.array.entry_month_genitive)[date.monthValue - 1]
+    return if (date.year == today.year) stringResource(R.string.entry_date_day_month, date.dayOfMonth, month)
+    else stringResource(R.string.entry_date_day_month_year, date.dayOfMonth, month, date.year)
+}
+
 /** "4 dekabr" for a date chip. */
 @Composable
 internal fun dayMonthLabel(millis: Long, zone: ZoneId = ZoneId.systemDefault()): String {

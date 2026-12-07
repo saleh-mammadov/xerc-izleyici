@@ -85,6 +85,8 @@
     <string name="category_tap_to_edit">Redaktə üçün toxun</string>
     <string name="category_empty">Bu dövrdə xərc yoxdur</string>
     <string name="category_deleted">Xərc silindi</string>
+    <string name="category_changed">Kateqoriya dəyişdi</string>
+    <string name="category_spent_range">%1$s – %2$s xərclənən</string>
     <string name="category_undo">Geri al</string>
     <string name="category_swipe_delete">Sil</string>
     <string name="category_swipe_category">Kateqoriya</string>

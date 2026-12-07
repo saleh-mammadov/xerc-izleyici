@@ -8,10 +8,12 @@ import app.xercizleyici.data.AppDatabase
 import app.xercizleyici.data.CategoryIds
 import app.xercizleyici.data.Expense
 import app.xercizleyici.data.ExpenseSource
+import app.xercizleyici.data.MerchantRule
 import app.xercizleyici.data.repo.CategoryRepository
 import app.xercizleyici.data.repo.ExpenseRepository
 import app.xercizleyici.domain.DateRange
 import app.xercizleyici.domain.MerchantKey
+import app.xercizleyici.ui.nav.Routes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -59,8 +61,62 @@ class CategoryViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun newVm(categoryId: Long) =
-        CategoryViewModel(categoryId, expenses, CategoryRepository(db), range = { month }).also { vms += it }
+    private fun newVm(categoryId: Long, range: DateRange = month) =
+        CategoryViewModel(categoryId, expenses, CategoryRepository(db), RoomMerchantRuleAccess(db), range = { range })
+            .also { vms += it }
+
+    private suspend fun insertWallet(merchant: String, category: Long, at: Long = now - 1000): Long =
+        db.expenseDao().insert(
+            Expense(
+                amountMinor = 2_480, categoryId = category, merchant = merchant, note = null,
+                occurredAt = at, source = ExpenseSource.WALLET, createdAt = now,
+            ),
+        )
+
+    @Test
+    fun swipeCategory_thenUndo_restoresCategoryAndRule() = runTest {
+        // No rule before the change: undo removes the learnt rule.
+        val id = insertWallet("Bravo Market", CategoryIds.ERZAQ)
+        val vm = newVm(CategoryIds.ERZAQ)
+        vm.state.first { it.items.size == 1 }
+        vm.setCategory(id, CategoryIds.KAFE).join()
+        val event = vm.events.first() as CategoryEvent.Recategorized
+        assertEquals(CategoryIds.ERZAQ, event.change.previousCategoryId)
+        val key = MerchantKey.normalize("Bravo Market")
+        assertEquals(CategoryIds.KAFE, db.merchantRuleDao().get(key)?.categoryId)
+
+        vm.undoCategory(event.change).join()
+        assertEquals(CategoryIds.ERZAQ, db.expenseDao().getById(id)?.categoryId)
+        assertNull(db.merchantRuleDao().get(key))
+        vm.state.first { it.items.size == 1 }
+
+        // An earlier rule comes back with its old category.
+        db.merchantRuleDao().upsert(MerchantRule(key, CategoryIds.GEYIM))
+        vm.setCategory(id, CategoryIds.KAFE).join()
+        val second = vm.events.first() as CategoryEvent.Recategorized
+        vm.undoCategory(second.change).join()
+        assertEquals(CategoryIds.ERZAQ, db.expenseDao().getById(id)?.categoryId)
+        assertEquals(CategoryIds.GEYIM, db.merchantRuleDao().get(key)?.categoryId)
+    }
+
+    @Test
+    fun categoryRange_argumentUsed() = runTest {
+        val week = DateRange(LocalDate.of(2026, 11, 30), LocalDate.of(2026, 12, 7))
+        assertEquals("category/1?start=${week.start.toEpochDay()}&end=${week.endExclusive.toEpochDay()}", Routes.category(1, week))
+        assertEquals("category/1", Routes.category(1))
+        assertEquals(week, CategoryRanges.fromArgs(week.start.toEpochDay(), week.endExclusive.toEpochDay()))
+        assertNull(CategoryRanges.fromArgs(-1, -1))
+        assertNull(CategoryRanges.fromArgs(10, 5))
+
+        expenses.addManual(100, CategoryIds.ERZAQ, "in", now - 1000, emptyList())
+        val before = LocalDate.of(2026, 11, 20).atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+        expenses.addManual(900, CategoryIds.ERZAQ, "out", before, emptyList())
+        val vm = newVm(CategoryIds.ERZAQ, week)
+        val s = vm.state.first { !it.loading }
+        assertEquals(week, s.range)
+        assertEquals(listOf("in"), s.items.map { it.expense.note })
+        assertEquals(100L, s.totalMinor)
+    }
 
     @Test
     fun swipeDelete_thenUndo_restores() = runTest {
@@ -86,12 +142,7 @@ class CategoryViewModelTest {
 
     @Test
     fun swipeRight_setCategory_learnsAndMovesOut() = runTest {
-        val id = db.expenseDao().insert(
-            Expense(
-                amountMinor = 2_480, categoryId = CategoryIds.ERZAQ, merchant = "Bravo Market", note = null,
-                occurredAt = now - 1000, source = ExpenseSource.WALLET, createdAt = now,
-            ),
-        )
+        val id = insertWallet("Bravo Market", CategoryIds.ERZAQ)
         val vm = newVm(CategoryIds.ERZAQ)
         vm.state.first { it.items.size == 1 }
         vm.setCategory(id, CategoryIds.KAFE).join()

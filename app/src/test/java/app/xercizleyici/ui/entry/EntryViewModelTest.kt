@@ -13,6 +13,7 @@ import app.xercizleyici.data.repo.ExpenseWithTags
 import app.xercizleyici.data.repo.TagRepository
 import app.xercizleyici.domain.DateRange
 import app.xercizleyici.domain.QuickPick
+import app.xercizleyici.ui.category.RoomMerchantRuleAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -66,6 +67,7 @@ class EntryViewModelTest {
     private fun newVm(expenseId: Long? = null) = EntryViewModel(
         expenses = expenses,
         categories = CategoryRepository(db),
+        rules = RoomMerchantRuleAccess(db),
         tags = TagRepository(db),
         loadExpense = { id -> loadExpense(id) },
         expenseId = expenseId,
@@ -184,5 +186,34 @@ class EntryViewModelTest {
         assertEquals(CategoryIds.KAFE, saved.expense.categoryId)
         assertEquals(now - 3_600_000, saved.expense.occurredAt)
         assertEquals(listOf("ev"), saved.tags)
+    }
+
+    @Test
+    fun editPrefill_thousands() = runTest {
+        val id = expenses.addManual(123_450, CategoryIds.GEYIM, null, now - 1000, emptyList())
+        val vm = newVm(id)
+        val s = vm.state.first { !it.loading }
+        assertEquals("1234,50", s.expression)
+        assertEquals(123_450L, s.resultMinor)
+        assertTrue(s.canSave)
+    }
+
+    @Test
+    fun editCategoryChange_reportsPreviousForUndo() = runTest {
+        val id = expenses.addManual(500, CategoryIds.ERZAQ, null, now - 1000, emptyList())
+        val vm = newVm(id)
+        vm.state.first { !it.loading }
+        vm.selectCategory(CategoryIds.KAFE)
+        vm.save().join()
+        val change = vm.state.value.categoryChange
+        assertEquals(id, change?.expenseId)
+        assertEquals(CategoryIds.ERZAQ, change?.previousCategoryId)
+
+        val untouched = expenses.addManual(700, CategoryIds.ERZAQ, null, now - 2000, emptyList())
+        val vm2 = newVm(untouched)
+        vm2.state.first { !it.loading }
+        vm2.setExpression("8")
+        vm2.save().join()
+        assertNull(vm2.state.value.categoryChange)
     }
 }

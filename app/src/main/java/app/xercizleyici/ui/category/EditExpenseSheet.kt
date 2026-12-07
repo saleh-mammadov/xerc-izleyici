@@ -81,7 +81,12 @@ private val DeleteContainer = Color(0xFF3A1414)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditExpenseSheet(expenseId: Long, onDismiss: () -> Unit, onDelete: (Long) -> Unit) {
+fun EditExpenseSheet(
+    expenseId: Long,
+    onDismiss: () -> Unit,
+    onDelete: (Long) -> Unit,
+    onCategoryChanged: (CategoryChange) -> Unit = {},
+) {
     val owner = remember(expenseId) {
         object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
@@ -99,6 +104,7 @@ fun EditExpenseSheet(expenseId: Long, onDismiss: () -> Unit, onDelete: (Long) ->
     LaunchedEffect(state.saved) {
         if (state.saved) {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            state.categoryChange?.let(onCategoryChanged)
             onDismiss()
         }
     }
