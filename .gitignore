@@ -5,3 +5,7 @@ local.properties
 *.jks
 *.keystore
 .idea/
+
+# IDE-generated
+gradle/gradle-daemon-jvm.properties
+*.apk
