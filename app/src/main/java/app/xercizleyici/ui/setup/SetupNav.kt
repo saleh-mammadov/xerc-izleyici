@@ -36,7 +36,7 @@ fun NavGraphBuilder.setupGraph(nav: NavController) {
 
         LaunchedEffect(state.next) {
             when (val next = state.next) {
-                is SetupNext.Step -> nav.navigate(Routes.setup(next.step)) { launchSingleTop = true }
+                is SetupNext.Step -> nav.navigate(Routes.setup(next.step)) { popUpTo(Routes.SETUP) { inclusive = true } }
                 SetupNext.Finished -> nav.navigate(Routes.HOME) {
                     popUpTo(nav.graph.id) { inclusive = true }
                     launchSingleTop = true
