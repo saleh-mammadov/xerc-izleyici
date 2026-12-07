@@ -35,8 +35,11 @@ object WalletParser {
     fun isRefund(raw: RawNotification): Boolean =
         fields(raw).any { refundRegex.containsMatchIn(it) }
 
-    fun parse(raw: RawNotification): ParsedPayment? {
-        if (isRefund(raw)) return null
+    fun parse(raw: RawNotification): ParsedPayment? =
+        if (isRefund(raw)) null else parseIgnoringRefund(raw)
+
+    /** Amount extraction without the refund check (review screen: refund notification kept as an expense). */
+    fun parseIgnoringRefund(raw: RawNotification): ParsedPayment? {
         for (field in fields(raw)) {
             val match = amountRegex.find(field) ?: continue
             val number = (match.groups["n1"] ?: match.groups["n2"])!!.value
@@ -46,6 +49,14 @@ object WalletParser {
             return ParsedPayment(amount, currency, merchant(raw, field, match))
         }
         return null
+    }
+
+    /** Best-effort merchant for a notification without a readable amount (title/text that is not the app name). */
+    fun merchantGuess(raw: RawNotification): String? {
+        val candidate = listOf(raw.title, raw.text).firstOrNull { !it.isNullOrBlank() && !isWalletName(it) }
+            ?: return null
+        val trimmed = candidate.trim()
+        return trimmed.replace(labelPrefix, "").trim().ifBlank { trimmed }
     }
 
     private fun fields(raw: RawNotification): List<String> =
