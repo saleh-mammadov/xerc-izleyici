@@ -11,6 +11,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import app.xercizleyici.MainActivity
 import app.xercizleyici.R
 import app.xercizleyici.data.CategoryIds
 import app.xercizleyici.data.repo.PriceChange
@@ -25,7 +26,11 @@ import kotlinx.coroutines.flow.first
  */
 object WalletNotifier {
     private const val TAG = "WalletNotifier"
+    /** Tag of expense notifications: ids are expense ids, so the tag keeps them apart from [Notifier] ids. */
+    const val TAG_EXPENSE = "expense"
+    private const val TAG_PRICE = "price"
     private const val PRICE_ID_BASE = 0x1000_0000
+    private const val OPEN_APP_REQUEST = 3001
     private const val DAY_MS = 24L * 60 * 60 * 1000
     private val FALLBACK = listOf(CategoryIds.ERZAQ, CategoryIds.KAFE, CategoryIds.DIGER, CategoryIds.NEQLIYYAT)
 
@@ -43,7 +48,7 @@ object WalletNotifier {
             val merchant = outcome.merchant ?: context.getString(R.string.wallet_notif_unknown_merchant)
             if (outcome.knownMerchant) {
                 post(
-                    context, expenseNotificationId(outcome.expenseId), Channels.WALLET,
+                    context, expenseNotificationId(outcome.expenseId), Channels.WALLET, TAG_EXPENSE,
                     context.getString(
                         R.string.wallet_notif_known, merchant, "$money $unit",
                         names[outcome.categoryId].orEmpty(),
@@ -54,7 +59,7 @@ object WalletNotifier {
             } else {
                 val top = topCategories(context, names.keys)
                 post(
-                    context, expenseNotificationId(outcome.expenseId), Channels.WALLET_NEW,
+                    context, expenseNotificationId(outcome.expenseId), Channels.WALLET_NEW, TAG_EXPENSE,
                     context.getString(R.string.wallet_notif_new, merchant, "$money $unit"),
                     context.getString(R.string.wallet_notif_new_text),
                     silent = false,
@@ -78,7 +83,7 @@ object WalletNotifier {
             val name = graph.categories.observeAll().first().firstOrNull { it.id == expense.categoryId }?.name.orEmpty()
             val merchant = expense.merchant ?: context.getString(R.string.wallet_notif_unknown_merchant)
             post(
-                context, expenseNotificationId(expenseId), Channels.WALLET,
+                context, expenseNotificationId(expenseId), Channels.WALLET, TAG_EXPENSE,
                 context.getString(
                     R.string.wallet_notif_known, merchant, MoneyFormat.format(expense.amountMinor), name,
                 ),
@@ -92,7 +97,7 @@ object WalletNotifier {
 
     fun showPriceChange(context: Context, change: PriceChange) {
         post(
-            context, priceNotificationId(change.subscriptionId), Channels.WALLET_NEW,
+            context, priceNotificationId(change.subscriptionId), Channels.WALLET_NEW, TAG_PRICE,
             context.getString(
                 R.string.wallet_notif_price, change.name,
                 MoneyFormat.formatPlain(change.oldMinor), MoneyFormat.format(change.newMinor),
@@ -117,7 +122,7 @@ object WalletNotifier {
     /** Confirmation shown in place of the price-change prompt. */
     fun showPriceApplied(context: Context, subscriptionId: Long, name: String, newMinor: Long) {
         post(
-            context, priceNotificationId(subscriptionId), Channels.WALLET,
+            context, priceNotificationId(subscriptionId), Channels.WALLET, TAG_PRICE,
             context.getString(R.string.wallet_notif_price_done, name, MoneyFormat.format(newMinor)),
             null, silent = true,
         ) { }
@@ -154,10 +159,19 @@ object WalletNotifier {
         )
     }
 
+    private fun openAppIntent(context: Context): PendingIntent =
+        Notifier.activityIntent(
+            context,
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            OPEN_APP_REQUEST,
+        )
+
     private fun post(
         context: Context,
         id: Int,
         channel: String,
+        tag: String,
         title: String,
         text: String?,
         silent: Boolean,
@@ -174,9 +188,10 @@ object WalletNotifier {
                 .setAutoCancel(true)
                 .setSilent(silent)
                 .setOnlyAlertOnce(true)
+                .setContentIntent(openAppIntent(context))
             if (text != null) builder.setContentText(text)
             configure(builder)
-            NotificationManagerCompat.from(context).notify(id, builder.build())
+            NotificationManagerCompat.from(context).notify(tag, id, builder.build())
         } catch (e: SecurityException) {
             Log.w(TAG, "notification not allowed", e)
         } catch (e: Exception) {
