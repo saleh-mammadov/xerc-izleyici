@@ -102,4 +102,10 @@ class HomeExcludedTest {
         assertTrue(repo.observeExcluded(jan).first().isEmpty())
     }
 
+
+    @Test
+    fun ownTransfer_missingSide_hasNoDanglingArrow() = runTest {
+        insert(1000, ExpenseKind.OWN_TRANSFER, from = "Leobank", to = null)
+        assertEquals("Leobank", repo.observeExcluded(jan).first().single().title)
+    }
 }

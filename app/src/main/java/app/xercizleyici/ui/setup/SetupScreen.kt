@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,12 +45,16 @@ import app.xercizleyici.ui.onboarding.OnboardingTokens
 import app.xercizleyici.ui.theme.XercColors
 import app.xercizleyici.ui.theme.XercTheme
 
-/** One step of the 3-step setup guide (spec 7.12e.1, Stitch `07..09`). */
+/** One step of the 4-step setup guide (spec 7.12e.1, Stitch `07..09`). */
 @Composable
 fun SetupScreen(
     state: SetupUiState,
     onPrimary: () -> Unit,
     onSecondary: () -> Unit,
+    /** Step 4 only: the system settings page was already opened, so the primary button confirms. */
+    backgroundOpened: Boolean = false,
+    /** Step 4 only: opens the vendor settings screen again. */
+    onReopen: () -> Unit = {},
 ) {
     val step = state.step
     Column(
@@ -116,20 +121,34 @@ fun SetupScreen(
             }
             Spacer(Modifier.height(32.dp))
         }
-        val last = step >= state.total
         PrimaryButton(
-            text = stringResource(if (last) R.string.setup3_allow else R.string.setup_open_settings),
+            text = stringResource(
+                when (step) {
+                    3 -> R.string.setup3_allow
+                    4 -> if (backgroundOpened) R.string.setup4_done else R.string.setup4_open
+                    else -> R.string.setup_open_settings
+                },
+            ),
             onClick = onPrimary,
             enabled = !state.busy,
         )
         Spacer(Modifier.height(12.dp))
+        if (step == 4 && backgroundOpened) {
+            TextButton(
+                onClick = onReopen,
+                enabled = !state.busy,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) {
+                Text(stringResource(R.string.setup4_open), style = KitText.LabelLg, color = XercColors.TextSecondary)
+            }
+        }
         TextButton(
             onClick = onSecondary,
             enabled = !state.busy,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         ) {
             Text(
-                stringResource(if (last) R.string.setup3_finish else R.string.setup_later),
+                stringResource(R.string.setup_later),
                 style = KitText.LabelLg,
                 color = XercColors.TextSecondary,
             )
@@ -166,18 +185,21 @@ private fun InfoCard(content: @Composable () -> Unit) {
 private fun stepIcon(step: Int): ImageVector = when (step) {
     1 -> Icons.Outlined.NotificationsActive
     2 -> Icons.Outlined.BatteryChargingFull
+    4 -> Icons.Outlined.Settings
     else -> Icons.Outlined.Notifications
 }
 
 private fun stepTitle(step: Int): Int = when (step) {
     1 -> R.string.setup1_title
     2 -> R.string.setup2_title
+    4 -> R.string.setup4_title
     else -> R.string.setup3_title
 }
 
 private fun stepBody(step: Int): Int = when (step) {
     1 -> R.string.setup1_body
     2 -> R.string.setup2_body
+    4 -> R.string.setup4_body
     else -> R.string.setup3_body
 }
 
@@ -197,4 +219,10 @@ private fun SetupStep2Preview() {
 @Composable
 private fun SetupStep3Preview() {
     XercTheme { SetupScreen(SetupUiState(step = 3), onPrimary = {}, onSecondary = {}) }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF000000, widthDp = 412, heightDp = 915)
+@Composable
+private fun SetupStep4Preview() {
+    XercTheme { SetupScreen(SetupUiState(step = 4), onPrimary = {}, onSecondary = {}) }
 }

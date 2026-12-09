@@ -432,7 +432,7 @@ Göndərən kart: `(?:Kart|Card)\s*:?\s*[\d*•]*?(\d{4})(?!\d)` → `sourceCard
 - [ ] **Step 2:** Emulatorda (AVD `Samsung_S25_Ultra`) yoxla:
   - Ayarlar → Bank tətbiqləri açılır.
   - `adb shell cmd notification post`-a bənzər test bildirişi və ya demo backup ilə: Xərcə daxil deyil bloku, bölmə pəncərəsi.
-- [ ] **Step 3:** Telefona (R5GL24SAXNK) `adb install -r`. Sonra `listener_state.xml`-də 1 dəqiqə ərzində yeni `last_connected` görünməlidir (rebind).
+- [ ] **Step 3:** Telefona `adb install -r`. Sonra `listener_state.xml`-də 1 dəqiqə ərzində yeni `last_connected` görünməlidir (rebind).
 - [ ] **Step 4:** Yekun bütöv-branch review (Opus).
 - [ ] **Step 5:** Saleh ilə real sınaq:
   - Alış: Birbank və Leobank-dan bir alış.

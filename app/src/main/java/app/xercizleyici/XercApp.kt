@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import app.xercizleyici.notify.Channels
+import app.xercizleyici.ui.setup.SetupProgress
 import app.xercizleyici.work.Scheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,13 @@ class XercApp : Application() {
             Log.w(TAG, "Notification channels not created", e)
         }
         Scheduler.scheduleAll(this)
+        appScope.launch {
+            try {
+                SetupProgress(graph.settings).migrateBackgroundStep()
+            } catch (e: Exception) {
+                Log.w(TAG, "Background step migration failed", e)
+            }
+        }
         appScope.launch {
             try {
                 graph.categories.ensureSeeded()

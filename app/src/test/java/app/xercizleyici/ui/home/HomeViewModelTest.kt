@@ -144,6 +144,44 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun home_setupBanner_showsSmallestSkippedStep() = runTest(dispatcher) {
+        val fake = FakeSources(listOf(nov, dec))
+        fake.settings.value = AppSettings(onboardingDone = true, setupStepsSkipped = setOf(4, 2))
+        assertEquals(2, state(fake).setupSkippedStep)
+        fake.settings.value = AppSettings(onboardingDone = true, setupStepsSkipped = setOf(4))
+        assertEquals(4, state(fake).setupSkippedStep)
+    }
+
+    @Test
+    fun setupBanner_dropsStepsGrantedLater() = runTest(dispatcher) {
+        val fake = FakeSources(listOf(nov, dec))
+        fake.grantedSteps = setOf(1, 2)
+        fake.settings.value = AppSettings(onboardingDone = true, setupStepsSkipped = setOf(1, 2, 3, 4))
+        val s = state(fake)
+        assertEquals(3, s.setupSkippedStep)
+        assertEquals(setOf(3, 4), fake.settings.value.setupStepsSkipped)
+        fake.grantedSteps = setOf(1, 2, 3)
+        fake.settings.value = fake.settings.value.copy(setupStepsSkipped = setOf(1, 4))
+        assertEquals(4, state(fake).setupSkippedStep) // step 4 stays until its own step completes it
+    }
+
+    @Test
+    fun setupBanner_hiddenWhenListenerOff() = runTest(dispatcher) {
+        val fake = FakeSources(listOf(nov, dec))
+        fake.listener = false
+        fake.settings.value = AppSettings(onboardingDone = true, setupStepsSkipped = setOf(2))
+        val s = state(fake)
+        assertTrue(s.listenerOff)
+        assertNull(s.setupSkippedStep)
+    }
+
+    @Test
+    fun home_setupBanner_hiddenWhenNoneSkipped() = runTest(dispatcher) {
+        val fake = FakeSources(listOf(nov, dec))
+        assertNull(state(fake).setupSkippedStep)
+    }
+
+    @Test
     fun listenerDisconnected_notShown_whenServiceBindsDuringWait() = runTest(dispatcher) {
         val fake = FakeSources(listOf(nov, dec))
         fake.connected = false
@@ -227,6 +265,7 @@ class HomeViewModelTest {
         var listener = true
         var connected = true
         var healCalls = 0
+        var grantedSteps = setOf<Int>()
         val excluded = MutableStateFlow<List<ExcludedRow>>(emptyList())
 
         override fun today() = this@HomeViewModelTest.today
@@ -245,6 +284,10 @@ class HomeViewModelTest {
         override fun listenerEnabled() = listener
         override fun listenerConnected() = connected
         override fun healIfNeeded() { healCalls++ }
+        override fun setupStepGranted(step: Int) = step in grantedSteps
+        override suspend fun dropSkippedSteps(steps: Set<Int>) {
+            settings.value = settings.value.copy(setupStepsSkipped = settings.value.setupStepsSkipped - steps)
+        }
         override fun excluded(range: DateRange): Flow<List<ExcludedRow>> = excluded
     }
 }

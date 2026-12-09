@@ -337,4 +337,14 @@
     <string name="review_debt_person_title">Kimə borc verdin?</string>
     <string name="review_debt_person_hint">Ad</string>
     <string name="home_listener_stopped">Avtomatik qeyd dayanıb</string>
+    <string name="setup4_title">Fonda işləmə</string>
+    <string name="setup4_body">Bəzi telefonlar batareyaya qənaət üçün tətbiqi fonda bağlayır. Belə olanda ödənişlər yazılmır. Aşağıdakı ayarı aç.</string>
+    <string name="setup4_open">Ayarı aç</string>
+    <string name="setup4_done">Hazırdır</string>
+    <string name="channel_listener">Avtomatik qeyd</string>
+    <string name="warn_listener_title">Avtomatik qeyd dayanıb</string>
+    <string name="warn_listener_access_off">Bildiriş girişi söndürülüb. Düzəltmək üçün toxun.</string>
+    <string name="warn_listener_stuck">Telefon tətbiqi fonda bağlayır. Düzəltmək üçün toxun.</string>
+    <string name="home_setup_incomplete_bg">Quraşdırma tamamlanmayıb · Fonda işləmə</string>
+    <string name="home_setup_incomplete">Quraşdırma tamamlanmayıb</string>
 </resources>

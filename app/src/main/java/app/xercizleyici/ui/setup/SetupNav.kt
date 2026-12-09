@@ -9,6 +9,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -66,8 +69,30 @@ fun NavGraphBuilder.setupGraph(nav: NavController) {
             Toast.makeText(context, R.string.setup_settings_failed, Toast.LENGTH_SHORT).show()
         }
 
+        // Step 4 cannot be checked from here: once the vendor screen was opened, the user confirms with "Hazırdır".
+        var backgroundOpened by rememberSaveable { mutableStateOf(false) }
+
+        fun openBackgroundSettings() {
+            val group = BackgroundGuide.detect(Build.MANUFACTURER, Build.BRAND)
+            if (BackgroundGuide.startFirst(context, BackgroundGuide.intents(context, group))) {
+                backgroundOpened = true
+            } else {
+                Toast.makeText(context, R.string.setup_settings_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        // Arriving at step 4 (from step 3, the home banner or the STUCK warning) opens the brand's screen once.
+        LaunchedEffect(state.autoOpen) {
+            if (state.autoOpen) {
+                vm.onAutoOpenHandled()
+                openBackgroundSettings()
+            }
+        }
+
         SetupScreen(
             state = state,
+            onReopen = ::openBackgroundSettings,
+            backgroundOpened = backgroundOpened,
             onPrimary = {
                 when (step) {
                     1 -> launchFirst(ListenerStatus.settingsIntent())
@@ -75,6 +100,7 @@ fun NavGraphBuilder.setupGraph(nav: NavController) {
                         SetupPermissions.batteryRequestIntent(context),
                         SetupPermissions.batteryFallbackIntent(),
                     )
+                    4 -> if (backgroundOpened) vm.complete(true) else openBackgroundSettings()
                     else -> when {
                         SetupPermissions.notificationsGranted(context) -> vm.complete(true)
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->

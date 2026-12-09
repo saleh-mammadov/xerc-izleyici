@@ -19,11 +19,13 @@ data class SetupUiState(
     val busy: Boolean = false,
     /** Where to go once the step is recorded; consumed by the screen. */
     val next: SetupNext? = null,
+    /** Step 4: the system settings screen should be opened once for this arrival; consumed by the screen. */
+    val autoOpen: Boolean = false,
 )
 
 class SetupViewModel(private val step: Int, settings: SettingsStore) : ViewModel() {
     private val progress = SetupProgress(settings)
-    private val _state = MutableStateFlow(SetupUiState(step = step))
+    private val _state = MutableStateFlow(SetupUiState(step = step, autoOpen = step == 4))
     val state: StateFlow<SetupUiState> = _state.asStateFlow()
 
     /** Leaves this step; [granted] false records it as skipped (spec 7.12e.1). */
@@ -40,6 +42,9 @@ class SetupViewModel(private val step: Int, settings: SettingsStore) : ViewModel
             _state.update { it.copy(busy = false, next = next) }
         }
     }
+
+    /** The vendor screen was requested for this arrival; recomposition, rotation or returning never re-request it. */
+    fun onAutoOpenHandled() = _state.update { it.copy(autoOpen = false) }
 
     fun onNavigated() = _state.update { it.copy(next = null) }
 

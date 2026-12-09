@@ -81,6 +81,7 @@ class HomeActions(
     val onDebts: () -> Unit = {},
     val onFixListener: () -> Unit = {},
     val onReview: () -> Unit = {},
+    val onSetup: (Int) -> Unit = {},
     val onBackup: () -> Unit = {},
     val onCategory: (Long) -> Unit = {},
     val onAddExpense: () -> Unit = {},
@@ -161,6 +162,19 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
                         text = stringResource(R.string.home_listener_stopped),
                         color = XercColors.Subscriptions,
                         onClick = actions.onFixListener,
+                        icon = Icons.Outlined.NotificationsOff,
+                    )
+                }
+            }
+            val setupStep = state.setupSkippedStep
+            if (setupStep != null && !state.listenerDisconnected) {
+                item(key = "setup-incomplete") {
+                    Banner(
+                        text = stringResource(
+                            if (setupStep == 4) R.string.home_setup_incomplete_bg else R.string.home_setup_incomplete,
+                        ),
+                        color = XercColors.Subscriptions,
+                        onClick = { actions.onSetup(setupStep) },
                         icon = Icons.Outlined.NotificationsOff,
                     )
                 }

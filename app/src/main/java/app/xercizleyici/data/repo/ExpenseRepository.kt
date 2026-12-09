@@ -200,7 +200,9 @@ class ExpenseRepository(
         return when (e.kind) {
             ExpenseKind.OWN_TRANSFER -> ExcludedRow(
                 e.id, ExcludedType.TRANSFER, e.amountMinor,
-                "${e.fromAccount.orEmpty()} → ${e.toAccount.orEmpty()}", e.occurredAt,
+                listOfNotNull(e.fromAccount, e.toAccount).filter { it.isNotBlank() }
+                    .joinToString(" → ").ifBlank { store },
+                e.occurredAt,
             )
             ExpenseKind.CASH_WITHDRAWAL -> ExcludedRow(e.id, ExcludedType.CASH, e.amountMinor, store, e.occurredAt)
             ExpenseKind.NOT_EXPENSE -> ExcludedRow(

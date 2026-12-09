@@ -38,6 +38,7 @@ class SettingsStoreTest {
             setupStepsSkipped = setOf(1, 3),
             autoDetectBanks = false,
             manualBankPick = false,
+            backgroundStepSeen = true,
         )
         store.update { changed }
         assertEquals(changed, store.current())

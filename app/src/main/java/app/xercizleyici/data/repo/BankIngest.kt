@@ -148,8 +148,13 @@ internal class BankIngest(
         expenses.getById(expenseId)?.let { expenses.update(it.copy(fromAccount = from)) }
     }
 
-    private fun targetAccount(c: Classified): String? =
-        c.targetBank?.takeIf { it.isNotBlank() }?.let { BankClassifier.account(it, c.targetCard) }
+    /** "Leobank ••5504" from the notification; else the own card's bank ("Birbank ••5503"); else "••5503". */
+    private suspend fun targetAccount(c: Classified): String? {
+        c.targetBank?.takeIf { it.isNotBlank() }?.let { return BankClassifier.account(it, c.targetCard) }
+        val card = c.targetCard ?: return null
+        val bank = db.ownCardDao().all().firstOrNull { it.last4 == card }?.bankLabel
+        return if (bank.isNullOrBlank()) "••$card" else BankClassifier.account(bank, card)
+    }
 
     private suspend fun row(
         rawId: Long,

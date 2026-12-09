@@ -45,6 +45,7 @@ fun NavGraphBuilder.homeGraph(nav: NavController) {
                     ListenerStatus.requestRebind(context)
                     nav.navigate(Routes.setup(1))
                 },
+                onSetup = { step -> nav.navigate(Routes.setup(step)) },
                 onReview = { nav.navigate(Routes.REVIEW) },
                 onBackup = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                 onCategory = { id -> nav.navigate(Routes.category(id, state.categoryRange)) },

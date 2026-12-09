@@ -81,6 +81,8 @@ data class HomeUiState(
     /** "Xərcə daxil deyil" rows of the selected chip range. */
     val excluded: List<ExcludedRow> = emptyList(),
     val reviewCount: Int = 0,
+    /** Smallest skipped setup step, or null when none is skipped (banner hidden). */
+    val setupSkippedStep: Int? = null,
     val backupFailed: Boolean = false,
 )
 
@@ -125,8 +127,20 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
     /** Bumped on every resume so "today" and the current period are re-evaluated (month rollover). */
     private val resumeTick = MutableStateFlow(0)
 
+    /** Forgets skipped setup steps 1-3 whose permission was granted later (step 4 is only cleared by its own step). */
+    private fun pruneGrantedSteps() {
+        viewModelScope.launch {
+            runCatching {
+                val granted = sources.settings().first().setupStepsSkipped
+                    .filter { it != SETUP_BACKGROUND_STEP && sources.setupStepGranted(it) }.toSet()
+                if (granted.isNotEmpty()) sources.dropSkippedSteps(granted)
+            }
+        }
+    }
+
     init {
         verifyListener()
+        pruneGrantedSteps()
         viewModelScope.launch {
             // observePeriodContaining never creates periods: create up to today first.
             runCatching { sources.ensureCurrentPeriod() }
@@ -188,6 +202,7 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
     fun refreshListener() {
         listenerEnabled.value = sources.listenerEnabled()
         verifyListener()
+        pruneGrantedSteps()
         if (ready.value) {
             viewModelScope.launch {
                 runCatching { sources.ensureCurrentPeriod() }
@@ -329,6 +344,12 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
             listenerDisconnected = x.listenerEnabled && !x.listenerConnected,
             excluded = data.excluded,
             reviewCount = x.reviewCount,
+            // Steps 1-3 granted later in system settings no longer count; no setup banner next to a listener banner.
+            setupSkippedStep = if (!x.listenerEnabled || !x.listenerConnected) {
+                null
+            } else {
+                x.settings.setupStepsSkipped.filter { it == SETUP_BACKGROUND_STEP || !sources.setupStepGranted(it) }.minOrNull()
+            },
             backupFailed = x.settings.lastBackupFailed,
         )
     }
@@ -339,6 +360,7 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
     companion object {
         /** How long a rebind gets before "Avtomatik qeyd dayanıb" is shown. */
         const val REBIND_WAIT_MS = 3_000L
+        private const val SETUP_BACKGROUND_STEP = 4
         /** Donut key of the white "remaining" slice (category ids are positive). */
         const val REMAINING_KEY = -1L
         private val ALL_START: LocalDate = LocalDate.of(1970, 1, 1)

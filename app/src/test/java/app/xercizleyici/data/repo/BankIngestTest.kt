@@ -429,4 +429,44 @@ class BankIngestTest {
         assertEquals(0L, total())
         assertEquals(1, all().count { it.kind == ExpenseKind.OWN_TRANSFER })
     }
+    @Test
+    fun leobankToBirbank_unknownCard_pairsIntoOwnTransfer() = runTest {
+        // Real sequence 2026-12-09 23:05:55 / 23:06:06 (made-up card numbers), no own cards known.
+        labels()
+        ingest(leobank, "\u200E💸 30 ₼", "\u200E411111****5503 \nŞərh: Karta köçürmə \nBalans 90.00 ₼", 100_000L)
+        val incoming = ingest(
+            birbank, "Köçürmə",
+            "Kart: 411111******5503\nMəbləğ: 30.0 AZN\nKöçürməni göndərən Leobank\nBalans: 80.0 AZN", 111_000L,
+        )
+        assertTrue(incoming is WalletOutcome.Excluded)
+        assertEquals(0L, total())
+        assertTrue(openReviews().isEmpty())
+        assertEquals(ExpenseKind.OWN_TRANSFER, all().single { it.amountMinor == 3000L && it.kind != ExpenseKind.INCOMING }.kind)
+    }
+
+    @Test
+    fun leobankToOwnBirbankCard_isOwnTransferDirectly() = runTest {
+        labels()
+        ownCards("5503")
+        val out = ingest(leobank, "\u200E💸 30 ₼", "\u200E411111****5503 \nŞərh: Karta köçürmə \nBalans 90.00 ₼", 100_000L)
+        assertTrue(out is WalletOutcome.Excluded)
+        assertEquals(0L, total())
+    }
+
+    @Test
+    fun leobankToOwnCard_namesTheCardsBank() = runTest {
+        labels()
+        db.ownCardDao().insertIgnore(OwnCard("5503", "Birbank", true, 0))
+        ingest(leobank, "\u200E💸 10 ₼", "\u200E411111****5503 \nŞərh: Karta köçürmə \nBalans 90.00 ₼", 100_000L)
+        val row = all().single { it.kind == ExpenseKind.OWN_TRANSFER }
+        assertEquals("Leobank", row.fromAccount)
+        assertEquals("Birbank ••5503", row.toAccount)
+    }
+
+    @Test
+    fun transferToUnknownBankCard_namesTheCardOnly() = runTest {
+        labels()
+        ingest(leobank, "\u200E💸 10 ₼", "\u200E411111****7777 \nŞərh: Karta köçürmə \nBalans 90.00 ₼", 100_000L)
+        assertEquals("••7777", all().single { it.kind == ExpenseKind.OTHER_TRANSFER }.toAccount)
+    }
 }

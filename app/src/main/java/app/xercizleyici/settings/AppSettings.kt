@@ -19,4 +19,6 @@ data class AppSettings(
     val setupStepsSkipped: Set<Int> = emptySet(),
     val autoDetectBanks: Boolean = true,
     val manualBankPick: Boolean = true,
+    /** Setup step 4 (background settings) was shown or migrated; makes the existing-user migration run once. */
+    val backgroundStepSeen: Boolean = false,
 )

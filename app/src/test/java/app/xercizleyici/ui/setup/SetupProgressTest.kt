@@ -33,7 +33,11 @@ class SetupProgressTest {
         assertEquals(SetupNext.Step(3), guide.complete(step = 2, granted = true))
         assertEquals(setOf(1), settings.current().setupStepsSkipped)
 
-        assertEquals(SetupNext.Finished, guide.complete(step = 3, granted = false))
+        assertEquals(SetupNext.Step(4), guide.complete(step = 3, granted = false))
+        assertEquals(setOf(1, 3), settings.current().setupStepsSkipped)
+        assertFalse(settings.current().onboardingDone)
+
+        assertEquals(SetupNext.Finished, guide.complete(step = 4, granted = true))
         assertEquals(setOf(1, 3), settings.current().setupStepsSkipped)
         assertTrue(settings.current().onboardingDone)
     }

@@ -23,6 +23,7 @@ import androidx.navigation.compose.rememberNavController
 import app.xercizleyici.system.AppLock
 import app.xercizleyici.system.AppLockPrompt
 import app.xercizleyici.system.LockScreen
+import app.xercizleyici.notify.ListenerWarning
 import app.xercizleyici.notify.MonthSummary
 import app.xercizleyici.notify.WalletNotifier
 import app.xercizleyici.ui.split.SplitExpenseSheet
@@ -54,6 +55,9 @@ class MainActivity : FragmentActivity() {
 
     /** Expense id whose "Ödənişi böl" sheet was requested by a notification; null = none. */
     private var splitRequest by mutableStateOf<Long?>(null)
+
+    /** Setup step requested by the listener warning notification; null = none. */
+    private var setupRequest by mutableStateOf<Int?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -115,6 +119,15 @@ class MainActivity : FragmentActivity() {
                             }
                             periodRequest = null
                         }
+                        val step = setupRequest
+                        LaunchedEffect(step, isLocked) {
+                            if (step == null || isLocked != false) return@LaunchedEffect
+                            if (start != Routes.ONBOARDING) nav.navigate(Routes.setup(step)) {
+                                popUpTo(Routes.SETUP) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                            setupRequest = null
+                        }
                         val splitId = splitRequest
                         if (splitId != null && isLocked == false) {
                             SplitExpenseSheet(expenseId = splitId, onDismiss = { splitRequest = null })
@@ -148,6 +161,11 @@ class MainActivity : FragmentActivity() {
             val id = intent.getLongExtra(WalletNotifier.EXTRA_SPLIT_EXPENSE_ID, 0L)
             if (id > 0) splitRequest = id
             intent.removeExtra(WalletNotifier.EXTRA_SPLIT_EXPENSE_ID)
+        }
+        if (intent != null && intent.hasExtra(ListenerWarning.EXTRA_SETUP_STEP)) {
+            val step = intent.getIntExtra(ListenerWarning.EXTRA_SETUP_STEP, 0)
+            if (step in 1..4) setupRequest = step
+            intent.removeExtra(ListenerWarning.EXTRA_SETUP_STEP)
         }
     }
 

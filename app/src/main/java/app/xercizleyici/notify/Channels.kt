@@ -16,6 +16,7 @@ object Channels {
     const val ALERTS = "budget_alerts"
     const val SUMMARY = "month_summary"
     const val NEW_BANK = "new_bank"
+    const val LISTENER = "listener_status"
 
     fun createAll(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -27,6 +28,7 @@ object Channels {
             channel(context, ALERTS, R.string.channel_alerts, NotificationManager.IMPORTANCE_DEFAULT),
             channel(context, SUMMARY, R.string.channel_summary, NotificationManager.IMPORTANCE_DEFAULT),
             channel(context, NEW_BANK, R.string.channel_new_bank, NotificationManager.IMPORTANCE_DEFAULT),
+            channel(context, LISTENER, R.string.channel_listener, NotificationManager.IMPORTANCE_DEFAULT),
         )
         manager.createNotificationChannels(channels)
     }

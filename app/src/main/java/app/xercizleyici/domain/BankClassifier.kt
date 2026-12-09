@@ -19,7 +19,8 @@ object BankClassifier {
     private const val L = """(?<!\p{L})"""
     private const val R = """(?!\p{L})"""
     private val incomingRegex = Regex(
-        "🤑|${L}(?:mədaxil|daxil oldu|(?:received|credited)${R})", RegexOption.IGNORE_CASE,
+        // "Köçürməni göndərən Leobank" (Birbank): money arrived from another account.
+        "🤑|${L}(?:mədaxil|daxil oldu|göndərən|(?:received|credited)${R})", RegexOption.IGNORE_CASE,
     )
     // '+' directly before a number that is followed by a currency (so phone numbers do not count).
     private val plusAmount = Regex(
@@ -35,6 +36,8 @@ object BankClassifier {
     private val targetRegex = Regex("""alan\s+(\S+)[・•*\s]*(\d{4})""", RegexOption.IGNORE_CASE)
     private val sourceRegex = Regex("""(?:Kart|Card)\s*:?\s*[\d*•]*?(\d{4})(?![\d*•])""", RegexOption.IGNORE_CASE)
     private val cardMask = Regex("""[*•]{2,}\s*\d{4}""")
+    private val maskedCard = Regex("""[*•]{2,}\s*(\d{4})(?!\d)""")
+    private val sourceLine = Regex("""^\s*(?:Kart|Card)$R""", RegexOption.IGNORE_CASE)
     // A real transaction labels its lines ("Kart: …", "Məbləğ: …", "Balans …"); adverts write sentences.
     private val labelLine = Regex(
         """^\s*(?:Məbləğ|Balans|Balance|Qalıq|Bakiye|Kart|Card|Hesab)$R""",
@@ -67,7 +70,10 @@ object BankClassifier {
 
         val source = sourceRegex.find(all)?.groupValues?.get(1)
         val target = targetRegex.find(all)
-        val targetCard = target?.groupValues?.get(2)
+        // Leobank names the recipient card by its mask alone ("💸 30 ₼ / 411111****5503 / Şərh: Karta köçürmə").
+        val targetCard = target?.groupValues?.get(2) ?: all.lines()
+            .filterNot { sourceLine.containsMatchIn(it) }
+            .firstNotNullOfOrNull { maskedCard.find(it)?.groupValues?.get(1) }
         val targetBank = target?.groupValues?.get(1)?.trimEnd { !it.isLetterOrDigit() }?.ifBlank { null }
 
         val kind = when {

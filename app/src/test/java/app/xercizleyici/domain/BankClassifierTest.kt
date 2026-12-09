@@ -130,4 +130,31 @@ class BankClassifierTest {
     @Test fun looksLike_promo_false() {
         assertFalse(BankClassifier.looksLikeBankMessage("Ödənişi karta qaytaraq?\n$birbankPromo"))
     }
+    // Real Leobank -> Birbank own transfer (2026-12-09 23:05), card numbers made up.
+    private val leoOut = "\u200E411111****5503 \nŞərh: Karta köçürmə \nBalans 90.00 ₼"
+    private val birIn = "Kart: 411111******5503\nMəbləğ: 30.0 AZN\nKöçürməni göndərən Leobank\nBalans: 80.0 AZN\nBu günlük qalan köçürmə limiti: 2 ədəd"
+
+    @Test fun leobank_moneyOut_toOwnCardMask_isOwnTransfer() {
+        val c = BankClassifier.classify(raw("\u200E💸 30 ₼", leoOut), setOf("5503"))!!
+        assertEquals(BankKind.OWN_TRANSFER, c.kind)
+        assertEquals(3000L, c.amountMinor)
+        assertEquals("5503", c.targetCard)
+    }
+
+    @Test fun leobank_moneyOut_toUnknownCard_isOtherTransfer() {
+        val c = BankClassifier.classify(raw("\u200E💸 30 ₼", leoOut), emptySet())!!
+        assertEquals(BankKind.OTHER_TRANSFER, c.kind)
+    }
+
+    @Test fun leobank_moneyOut_toPerson_isOtherTransfer() {
+        val c = BankClassifier.classify(raw("\u200E💸 0.14 ₼", "\u200EElvin M. \nŞərh: Karta köçürmə \nBalans 90.00 ₼"), setOf("5503"))!!
+        assertEquals(BankKind.OTHER_TRANSFER, c.kind)
+        assertEquals(14L, c.amountMinor)
+    }
+
+    @Test fun birbank_transferFromSender_isIncoming() {
+        val c = BankClassifier.classify(raw("Köçürmə", birIn), setOf("5503"))!!
+        assertEquals(BankKind.INCOMING, c.kind)
+        assertEquals(3000L, c.amountMinor)
+    }
 }

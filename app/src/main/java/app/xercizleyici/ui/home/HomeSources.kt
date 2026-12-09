@@ -9,6 +9,7 @@ import app.xercizleyici.data.repo.DebtTotals
 import app.xercizleyici.data.repo.ExcludedRow
 import app.xercizleyici.domain.DateRange
 import app.xercizleyici.settings.AppSettings
+import app.xercizleyici.ui.setup.SetupPermissions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import java.time.LocalDate
@@ -59,6 +60,12 @@ interface HomeSources {
     /** Notification access is on but the listener service is not bound. Re-read on every resume. */
     fun listenerConnected(): Boolean = true
 
+    /** Whether the permission of setup [step] (1-3) is granted now; re-read on every resume. */
+    fun setupStepGranted(step: Int): Boolean = false
+
+    /** Removes [steps] from the skipped setup steps (they were granted later in system settings). */
+    suspend fun dropSkippedSteps(steps: Set<Int>) {}
+
     /** Asks the system to rebind the listener when access is granted but it is not connected. */
     fun healIfNeeded() {}
 }
@@ -87,4 +94,8 @@ class GraphHomeSources(
     override fun listenerEnabled(): Boolean = ListenerStatus.isListenerEnabled(appContext)
     override fun listenerConnected(): Boolean = ListenerStatus.isConnected(appContext)
     override fun healIfNeeded() { ListenerStatus.healIfNeeded(appContext) }
+    override fun setupStepGranted(step: Int) = SetupPermissions.isGranted(appContext, step)
+    override suspend fun dropSkippedSteps(steps: Set<Int>) {
+        graph.settings.update { it.copy(setupStepsSkipped = it.setupStepsSkipped - steps) }
+    }
 }

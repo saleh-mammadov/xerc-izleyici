@@ -20,6 +20,8 @@ internal object SetupPermissions {
             1 -> ListenerStatus.isListenerEnabled(context)
             2 -> context.getSystemService(PowerManager::class.java)
                 ?.isIgnoringBatteryOptimizations(context.packageName) == true
+            // Step 4 cannot be detected; the screen tracks whether the settings page was opened.
+            4 -> false
             else -> notificationsGranted(context)
         }
     } catch (_: Exception) {

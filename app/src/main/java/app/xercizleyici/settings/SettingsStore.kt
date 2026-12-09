@@ -51,6 +51,7 @@ class SettingsStore(context: Context) {
         val setupStepsSkipped = stringSetPreferencesKey("setup_steps_skipped")
         val autoDetectBanks = booleanPreferencesKey("auto_detect_banks")
         val manualBankPick = booleanPreferencesKey("manual_bank_pick")
+        val backgroundStepSeen = booleanPreferencesKey("background_step_seen")
     }
 
     private fun Preferences.toAppSettings(): AppSettings {
@@ -76,6 +77,7 @@ class SettingsStore(context: Context) {
                 ?.mapNotNull { it.toIntOrNull() }?.toSet() ?: d.setupStepsSkipped,
             autoDetectBanks = this[Keys.autoDetectBanks] ?: d.autoDetectBanks,
             manualBankPick = this[Keys.manualBankPick] ?: d.manualBankPick,
+            backgroundStepSeen = this[Keys.backgroundStepSeen] ?: d.backgroundStepSeen,
         )
     }
 
@@ -98,6 +100,7 @@ class SettingsStore(context: Context) {
         this[Keys.setupStepsSkipped] = s.setupStepsSkipped.map { it.toString() }.toSet()
         this[Keys.autoDetectBanks] = s.autoDetectBanks
         this[Keys.manualBankPick] = s.manualBankPick
+        this[Keys.backgroundStepSeen] = s.backgroundStepSeen
     }
 
     private fun <T> MutablePreferences.setOrRemove(key: Preferences.Key<T>, value: T?) {
