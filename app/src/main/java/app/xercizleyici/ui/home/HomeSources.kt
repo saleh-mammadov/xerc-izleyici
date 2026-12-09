@@ -6,9 +6,11 @@ import app.xercizleyici.capture.ListenerStatus
 import app.xercizleyici.data.BudgetPeriod
 import app.xercizleyici.data.Category
 import app.xercizleyici.data.repo.DebtTotals
+import app.xercizleyici.data.repo.ExcludedRow
 import app.xercizleyici.domain.DateRange
 import app.xercizleyici.settings.AppSettings
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -45,8 +47,20 @@ interface HomeSources {
     /** Date of the oldest expense, to bound the "Hamısı" range; null when unknown or none. */
     suspend fun earliestExpenseDate(): LocalDate? = null
 
+    /** Rows of the "Xərcə daxil deyil" block in [range]. */
+    fun excluded(range: DateRange): Flow<List<ExcludedRow>> = flowOf(emptyList())
+
+    /** "Bu xərcdir": moves an excluded row back to the spending. */
+    suspend fun setKind(expenseId: Long, kind: String) {}
+
     /** Not observable: re-read on every resume (spec 7.8). */
     fun listenerEnabled(): Boolean
+
+    /** Notification access is on but the listener service is not bound. Re-read on every resume. */
+    fun listenerConnected(): Boolean = true
+
+    /** Asks the system to rebind the listener when access is granted but it is not connected. */
+    fun healIfNeeded() {}
 }
 
 class GraphHomeSources(
@@ -68,5 +82,9 @@ class GraphHomeSources(
     override fun settings() = graph.settings.settings
     override fun reviewCount() = review.observe()
     override suspend fun earliestExpenseDate(): LocalDate? = graph.expenses.earliestDate()
+    override fun excluded(range: DateRange) = graph.expenses.observeExcluded(range)
+    override suspend fun setKind(expenseId: Long, kind: String) = graph.expenses.setKind(expenseId, kind)
     override fun listenerEnabled(): Boolean = ListenerStatus.isListenerEnabled(appContext)
+    override fun listenerConnected(): Boolean = ListenerStatus.isConnected(appContext)
+    override fun healIfNeeded() { ListenerStatus.healIfNeeded(appContext) }
 }

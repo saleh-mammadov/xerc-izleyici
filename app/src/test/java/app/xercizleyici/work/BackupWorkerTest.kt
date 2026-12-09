@@ -55,7 +55,7 @@ class BackupWorkerTest {
             ),
             dir.list()!!.sorted(),
         )
-        assertTrue(java.io.File(dir, "xerc-izleyici-2026-12-06.json").readText().contains("\"format\":1"))
+        assertTrue(java.io.File(dir, "xerc-izleyici-2026-12-06.json").readText().contains("\"format\":2"))
         val s = settings.current()
         assertEquals(7_000L, s.lastBackupAt)
         assertFalse(s.lastBackupFailed)

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,13 +25,20 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.xercizleyici.R
 import app.xercizleyici.data.repo.DebtTotals
+import app.xercizleyici.data.repo.ExcludedRow
+import app.xercizleyici.data.repo.ExcludedType
 import app.xercizleyici.domain.MoneyFormat
 import app.xercizleyici.ui.kit.Banner
 import app.xercizleyici.ui.kit.DonutChart
@@ -57,7 +67,9 @@ import app.xercizleyici.ui.kit.MoneyText
 import app.xercizleyici.ui.kit.MonthSwitcher
 import app.xercizleyici.ui.kit.Period
 import app.xercizleyici.ui.kit.PeriodChips
+import app.xercizleyici.ui.kit.PrimaryButton
 import app.xercizleyici.ui.kit.SectionCard
+import app.xercizleyici.ui.split.SplitExpenseSheet
 import app.xercizleyici.ui.theme.XercColors
 import app.xercizleyici.ui.theme.XercTheme
 import java.time.LocalDate
@@ -74,6 +86,7 @@ class HomeActions(
     val onAddExpense: () -> Unit = {},
     val onPeriod: (Period) -> Unit = {},
     val onSliceTap: (Long?) -> Unit = {},
+    val onMarkExpense: (Long) -> Unit = {},
     val onPrevMonth: () -> Unit = {},
     val onNextMonth: () -> Unit = {},
 )
@@ -86,6 +99,7 @@ private val Tnum = TextStyle(fontFeatureSettings = "tnum")
 /** Stitch `02-home`. The bottom bar comes from the app scaffold. */
 @Composable
 fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modifier) {
+    var detail by remember { mutableStateOf<ExcludedRow?>(null) }
     Box(modifier.fillMaxSize().background(XercColors.Background)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -141,6 +155,16 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
                     )
                 }
             }
+            if (state.listenerDisconnected) {
+                item(key = "listener-stopped") {
+                    Banner(
+                        text = stringResource(R.string.home_listener_stopped),
+                        color = XercColors.Subscriptions,
+                        onClick = actions.onFixListener,
+                        icon = Icons.Outlined.NotificationsOff,
+                    )
+                }
+            }
             if (state.backupFailed) {
                 item(key = "backup") {
                     Banner(
@@ -154,6 +178,9 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
             items(state.categories, key = { "cat-${it.id}" }) { row ->
                 CategoryRowItem(row, onClick = { actions.onCategory(row.id) })
             }
+            if (state.excluded.isNotEmpty()) {
+                item(key = "excluded") { ExcludedBlock(state.excluded, onRow = { detail = it }) }
+            }
         }
         ExtendedFloatingActionButton(
             onClick = actions.onAddExpense,
@@ -165,6 +192,85 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
             text = { Text(stringResource(R.string.home_fab), style = KitText.LabelLg) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(PageMargin),
         )
+    }
+    detail?.let { row ->
+        if (row.type == ExcludedType.SPLIT_OTHERS) {
+            // The split sheet already offers editing and "Bölməni ləğv et".
+            SplitExpenseSheet(expenseId = row.expenseId, onDismiss = { detail = null })
+        } else {
+            ExcludedDetailSheet(
+                row = row,
+                onIsExpense = {
+                    actions.onMarkExpense(row.expenseId)
+                    detail = null
+                },
+                onDismiss = { detail = null },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExcludedBlock(rows: List<ExcludedRow>, onRow: (ExcludedRow) -> Unit) {
+    SectionCard(contentPadding = 14.dp) {
+        Text(stringResource(R.string.excluded_title), style = KitText.TitleMd, color = XercColors.TextPrimary)
+        Spacer(Modifier.height(8.dp))
+        rows.forEach { row ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(DebtShape)
+                    .clickable { onRow(row) }
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        row.title,
+                        style = KitText.TitleMd.copy(fontWeight = FontWeight.Normal),
+                        color = XercColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(excludedTypeLabel(row.type), style = KitText.LabelMd, color = XercColors.TextSecondary, maxLines = 1)
+                }
+                Spacer(Modifier.size(8.dp))
+                MoneyText(row.amountMinor, XercColors.TextSecondary, KitText.TitleMd)
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(stringResource(R.string.excluded_note), style = KitText.LabelMd, color = XercColors.TextSecondary)
+    }
+}
+
+@Composable
+private fun excludedTypeLabel(type: ExcludedType): String = stringResource(
+    when (type) {
+        ExcludedType.TRANSFER -> R.string.excluded_transfer
+        ExcludedType.CASH -> R.string.excluded_cash
+        ExcludedType.NOT_EXPENSE -> R.string.excluded_not_expense
+        ExcludedType.SPLIT_OTHERS -> R.string.excluded_split
+    },
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ExcludedDetailSheet(row: ExcludedRow, onIsExpense: () -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = XercColors.Surface,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = PageMargin).padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(row.title, style = KitText.HeadlineMd.copy(fontWeight = FontWeight.Bold), color = XercColors.TextPrimary)
+            Text(excludedTypeLabel(row.type), style = KitText.LabelLg.copy(fontWeight = FontWeight.Normal), color = XercColors.TextSecondary)
+            MoneyText(row.amountMinor, XercColors.TextPrimary, KitText.DisplayMd.copy(fontSize = 32.sp, lineHeight = 40.sp))
+            if (row.canMarkExpense) PrimaryButton(stringResource(R.string.excluded_is_expense), onClick = onIsExpense)
+        }
     }
 }
 

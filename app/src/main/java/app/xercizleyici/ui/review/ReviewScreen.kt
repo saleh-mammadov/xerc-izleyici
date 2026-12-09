@@ -20,11 +20,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -76,6 +78,10 @@ fun ReviewRoute(onBack: () -> Unit) {
         onSetAzn = vm::setAzn,
         onKeep = vm::keep,
         onDismiss = vm::dismiss,
+        onConfirm = vm::confirm,
+        onNotExpense = vm::markNotExpense,
+        onTransferExpense = vm::transferAsExpense,
+        onTransferDebt = vm::transferAsDebt,
     )
 }
 
@@ -89,6 +95,10 @@ fun ReviewScreen(
     onSetAzn: suspend (reviewId: Long, amountText: String) -> Boolean,
     onKeep: (Long) -> Unit,
     onDismiss: (Long) -> Unit,
+    onConfirm: suspend (Long) -> Boolean = { true },
+    onNotExpense: suspend (Long) -> Boolean = { true },
+    onTransferExpense: suspend (Long) -> Boolean = { true },
+    onTransferDebt: suspend (Long, String) -> Boolean = { _, _ -> true },
 ) {
     var sheetFor by remember { mutableStateOf<ReviewEntry?>(null) }
     val scope = rememberCoroutineScope()
@@ -115,7 +125,10 @@ fun ReviewScreen(
                 }
             }
             items(state.entries, key = { it.item.id }) { entry ->
-                ReviewCard(entry, onAddSheet = { sheetFor = entry }, onSetAzn = onSetAzn, onKeep = onKeep, onDismiss = onDismiss)
+                ReviewCard(
+                    entry, onAddSheet = { sheetFor = entry }, onSetAzn = onSetAzn, onKeep = onKeep, onDismiss = onDismiss,
+                    onConfirm = onConfirm, onNotExpense = onNotExpense, onTransferExpense = onTransferExpense, onTransferDebt = onTransferDebt,
+                )
             }
         }
     }
@@ -141,12 +154,18 @@ private fun ReviewCard(
     onSetAzn: suspend (Long, String) -> Boolean,
     onKeep: (Long) -> Unit,
     onDismiss: (Long) -> Unit,
+    onConfirm: suspend (Long) -> Boolean,
+    onNotExpense: suspend (Long) -> Boolean,
+    onTransferExpense: suspend (Long) -> Boolean,
+    onTransferDebt: suspend (Long, String) -> Boolean,
 ) {
     val reason = entry.item.reason
     val (label, labelColor) = when (reason) {
         ReviewReason.POSSIBLE_DUPLICATE -> stringResource(R.string.review_duplicate) to XercColors.Spent
         ReviewReason.NEEDS_AZN -> stringResource(R.string.review_needs_azn) to XercColors.Remaining
         ReviewReason.REFUND -> stringResource(R.string.review_refund) to Warning
+        ReviewReason.UNCONFIRMED_BANK -> stringResource(R.string.review_unconfirmed_bank) to Warning
+        ReviewReason.OTHER_TRANSFER -> stringResource(R.string.review_other_transfer) to Warning
         else -> stringResource(R.string.review_unparsed) to Warning
     }
     val months = stringArrayResource(R.array.months_genitive)
@@ -168,6 +187,40 @@ private fun ReviewCard(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PillButton(stringResource(R.string.review_keep), T10.Container, XercColors.TextPrimary, Modifier.weight(1f)) { onKeep(entry.item.id) }
                     PillButton(stringResource(R.string.review_delete), DeleteFill, DeleteText, Modifier.weight(1f)) { onDismiss(entry.item.id) }
+                }
+            }
+            ReviewReason.UNCONFIRMED_BANK -> {
+                val scope = rememberCoroutineScope()
+                entry.expense?.let { BankExpenseLine(it) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PillButton(stringResource(R.string.review_correct), XercColors.PrimaryButton, XercColors.OnPrimaryButton, Modifier.weight(1f)) {
+                        scope.launch { onConfirm(entry.item.id) }
+                    }
+                    PillButton(stringResource(R.string.review_not_expense), T10.Container, XercColors.TextPrimary, Modifier.weight(1f)) {
+                        scope.launch { onNotExpense(entry.item.id) }
+                    }
+                }
+            }
+            ReviewReason.OTHER_TRANSFER -> {
+                val scope = rememberCoroutineScope()
+                var askPerson by remember { mutableStateOf(false) }
+                entry.expense?.let { BankExpenseLine(it) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PillButton(stringResource(R.string.review_transfer_expense), XercColors.PrimaryButton, XercColors.OnPrimaryButton, Modifier.weight(1f)) {
+                        scope.launch { onTransferExpense(entry.item.id) }
+                    }
+                    PillButton(stringResource(R.string.review_transfer_debt), T10.Container, XercColors.TextPrimary, Modifier.weight(1f)) {
+                        askPerson = true
+                    }
+                    PillButton(stringResource(R.string.review_not_expense), T10.Container, XercColors.TextPrimary, Modifier.weight(1f)) {
+                        scope.launch { onNotExpense(entry.item.id) }
+                    }
+                }
+                if (askPerson) {
+                    DebtPersonDialog(
+                        onConfirm = { name -> scope.launch { if (onTransferDebt(entry.item.id, name)) askPerson = false } },
+                        onDismiss = { askPerson = false },
+                    )
                 }
             }
             ReviewReason.NEEDS_AZN -> {
@@ -218,6 +271,36 @@ private fun ReviewCard(
             }
         }
     }
+}
+
+/** Bank row: the merchant (or the `from → to` accounts of a transfer) and the amount. */
+@Composable
+private fun BankExpenseLine(e: Expense) {
+    val title = e.merchant?.takeIf { it.isNotBlank() }
+        ?: listOfNotNull(e.fromAccount, e.toAccount).joinToString(" → ").takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.review_unknown_merchant)
+    Row(
+        Modifier.fillMaxWidth().background(T10.Container, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(title, style = T10.Body, color = XercColors.TextPrimary, modifier = Modifier.weight(1f))
+        Text(MoneyFormat.format(e.amountMinor), style = T10.Item, color = XercColors.TextPrimary)
+    }
+}
+
+@Composable
+private fun DebtPersonDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = XercColors.Surface,
+        title = { Text(stringResource(R.string.review_debt_person_title), style = T10.Item, color = XercColors.TextPrimary) },
+        text = { FormField(value = name, onValueChange = { name = it }, placeholder = stringResource(R.string.review_debt_person_hint)) },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.t10_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.t10_cancel)) } },
+    )
 }
 
 @Composable

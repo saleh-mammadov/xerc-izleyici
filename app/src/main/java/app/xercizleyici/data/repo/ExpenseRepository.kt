@@ -4,7 +4,10 @@ import android.util.Log
 import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
 import app.xercizleyici.data.AppDatabase
+import app.xercizleyici.data.Debt
+import app.xercizleyici.data.DebtDirection
 import app.xercizleyici.data.Expense
+import app.xercizleyici.data.ExpenseKind
 import app.xercizleyici.data.ExpenseSource
 import app.xercizleyici.data.ExpenseStatus
 import app.xercizleyici.data.ExpenseTag
@@ -26,6 +29,19 @@ data class ExpenseWithTags(val expense: Expense, val tags: List<String>)
 
 /** Everything needed to undo a delete ("Geri al"). */
 data class DeletedExpense(val expense: Expense, val tags: List<String>)
+
+enum class ExcludedType { TRANSFER, CASH, NOT_EXPENSE, SPLIT_OTHERS }
+
+/** A row of the home "Xərcə daxil deyil" block; [amountMinor] of a split is the others' share. */
+data class ExcludedRow(
+    val expenseId: Long,
+    val type: ExcludedType,
+    val amountMinor: Long,
+    val title: String,
+    val occurredAt: Long,
+    /** False for a lent-money row ("Borc"): counting it as an expense too would double count. */
+    val canMarkExpense: Boolean = true,
+)
 
 /**
  * Expenses with their tags. Totals exclude `NEEDS_AZN` and non-AZN rows (see [app.xercizleyici.data.ExpenseDao]).
@@ -75,9 +91,11 @@ class ExpenseRepository(
         id
     }.also { notifyChanged() }
 
-    /** Saves [expense] (by id) and replaces its tags with [tags]. */
+    /** Saves [expense] (by id) and replaces its tags with [tags]. Clears `myShareMinor` when the amount is not above it. */
     suspend fun update(expense: Expense, tags: List<String>) = db.withTransaction {
-        expenses.update(expense)
+        // A split share must stay below the amount; an edit that makes it cover everything clears it.
+        val share = expense.myShareMinor
+        expenses.update(if (share != null && expense.amountMinor <= share) expense.copy(myShareMinor = null) else expense)
         tagDao.unlinkAll(expense.id)
         linkTags(expense.id, tags)
     }.also { notifyChanged() }
@@ -99,10 +117,48 @@ class ExpenseRepository(
 
     /**
      * Turns a stored raw Wallet notification ([rawId]) into an expense or a review item
-     * (see [WalletIngest]); call only for newly inserted raw rows.
+     * (see [AutoIngest]); call only for newly inserted raw rows.
      */
     suspend fun addFromWallet(rawId: Long, raw: RawNotification): WalletOutcome =
-        WalletIngest(db, now, zone).ingest(rawId, raw).also { notifyChanged() }
+        AutoIngest(db, now, zone).ingest(rawId, raw).also { notifyChanged() }
+
+    /**
+     * Splits a payment so that only [myShareMinor] counts as spending. Returns false (nothing changed)
+     * unless `myShareMinor` is in `1..amountMinor`; a share equal to the total clears the split. A
+     * non-blank [person] gets a LENT debt for the rest.
+     */
+    suspend fun split(expenseId: Long, myShareMinor: Long, person: String?): Boolean {
+        val ok = db.withTransaction {
+            val expense = expenses.getById(expenseId) ?: return@withTransaction false
+            if (myShareMinor !in 1..expense.amountMinor) return@withTransaction false
+            val share = if (myShareMinor == expense.amountMinor) null else myShareMinor
+            expenses.update(expense.copy(myShareMinor = share))
+            val name = person?.trim().orEmpty()
+            if (name.isNotEmpty() && share != null) {
+                db.debtDao().insert(
+                    Debt(
+                        person = name,
+                        amountMinor = expense.amountMinor - myShareMinor,
+                        direction = DebtDirection.LENT,
+                        occurredAt = expense.occurredAt,
+                        note = expense.merchant ?: expense.note,
+                    ),
+                )
+            }
+            true
+        }
+        if (ok) notifyChanged()
+        return ok
+    }
+
+    /** Removes a split: the full amount counts again. An already created debt is left alone. */
+    suspend fun unsplit(expenseId: Long) {
+        db.withTransaction {
+            val expense = expenses.getById(expenseId) ?: return@withTransaction
+            if (expense.myShareMinor != null) expenses.update(expense.copy(myShareMinor = null))
+        }
+        notifyChanged()
+    }
 
     /** Changes the category and, when the expense has a merchant, learns a merchant rule. */
     suspend fun setCategory(expenseId: Long, categoryId: Long) = db.withTransaction {
@@ -119,11 +175,39 @@ class ExpenseRepository(
     fun observeExpenses(range: DateRange, categoryId: Long? = null): Flow<List<ExpenseWithTags>> {
         val from = range.start.toMillis()
         val to = range.endExclusive.toMillis()
-        val rows = if (categoryId == null) expenses.observeBetween(from, to)
+        val rows = if (categoryId == null) expenses.observeExpensesBetween(from, to)
         else expenses.observeByCategoryBetween(categoryId, from, to)
         return combine(rows, tagDao.observeTagNamesBetween(from, to)) { list, tagRows ->
             val byExpense = tagRows.groupBy({ it.expenseId }, { it.name })
             list.map { ExpenseWithTags(it, byExpense[it.id].orEmpty()) }
+        }
+    }
+
+    /** Rows in [range] that do not (fully) count as spending: own transfers, cash, not-expense, split shares. */
+    fun observeExcluded(range: DateRange): Flow<List<ExcludedRow>> =
+        expenses.observeExcluded(range.start.toMillis(), range.endExclusive.toMillis()).map { list -> list.map(::toExcludedRow) }
+
+    /** Changes only the kind (e.g. "Bu xərcdir" moves an excluded row back to `EXPENSE`). */
+    suspend fun setKind(expenseId: Long, kind: String) {
+        val expense = expenses.getById(expenseId) ?: return
+        expenses.update(expense.copy(kind = kind))
+        notifyChanged()
+    }
+
+    private fun toExcludedRow(e: Expense): ExcludedRow {
+        val account = e.fromAccount?.takeIf { it.isNotBlank() } ?: e.toAccount?.takeIf { it.isNotBlank() }.orEmpty()
+        val store = e.merchant?.takeIf { it.isNotBlank() } ?: account
+        return when (e.kind) {
+            ExpenseKind.OWN_TRANSFER -> ExcludedRow(
+                e.id, ExcludedType.TRANSFER, e.amountMinor,
+                "${e.fromAccount.orEmpty()} → ${e.toAccount.orEmpty()}", e.occurredAt,
+            )
+            ExpenseKind.CASH_WITHDRAWAL -> ExcludedRow(e.id, ExcludedType.CASH, e.amountMinor, store, e.occurredAt)
+            ExpenseKind.NOT_EXPENSE -> ExcludedRow(
+                e.id, ExcludedType.NOT_EXPENSE, e.amountMinor, store, e.occurredAt,
+                canMarkExpense = e.note?.startsWith(ReviewRepository.DEBT_NOTE_PREFIX) != true,
+            )
+            else -> ExcludedRow(e.id, ExcludedType.SPLIT_OTHERS, e.amountMinor - (e.myShareMinor ?: 0L), store, e.occurredAt)
         }
     }
 

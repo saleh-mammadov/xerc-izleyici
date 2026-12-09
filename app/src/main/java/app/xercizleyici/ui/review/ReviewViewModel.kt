@@ -46,6 +46,22 @@ class ReviewViewModel(private val repo: ReviewRepository, categories: CategoryRe
         return write { repo.setAznAmount(reviewId, minor) }
     }
 
+    /** UNCONFIRMED_BANK "Düzdür". */
+    suspend fun confirm(reviewId: Long): Boolean = write { repo.confirm(reviewId); true }
+
+    /** "Xərc deyil" (UNCONFIRMED_BANK and OTHER_TRANSFER). */
+    suspend fun markNotExpense(reviewId: Long): Boolean = write { repo.markNotExpense(reviewId); true }
+
+    /** OTHER_TRANSFER "Xərc". */
+    suspend fun transferAsExpense(reviewId: Long): Boolean = write { repo.transferAsExpense(reviewId); true }
+
+    /** OTHER_TRANSFER "Borc": false (nothing saved) when [person] is blank. */
+    suspend fun transferAsDebt(reviewId: Long, person: String): Boolean {
+        val name = person.trim()
+        if (name.isEmpty()) return false
+        return write { repo.transferAsDebt(reviewId, name); true }
+    }
+
     fun keep(reviewId: Long) {
         launchLogged { repo.keepDuplicate(reviewId) }
     }

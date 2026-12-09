@@ -30,13 +30,18 @@ class BackupRepository(
     /** Writes the JSON to [out]; the caller closes the stream. */
     suspend fun export(out: OutputStream) {
         val file = db.withTransaction {
+            val s = settings.current()
             BackupFile(
                 exportedAt = now(),
+                sourceApps = dao.sourceApps().map { SourceAppDto(it.packageName, it.state, it.label, it.decidedAt) },
+                ownCards = dao.ownCards().map { OwnCardDto(it.last4, it.bankLabel, it.auto, it.addedAt) },
+                bankSettings = BankSettingsDto(s.autoDetectBanks, s.manualBankPick),
                 categories = dao.categories().map { CategoryDto(it.id, it.name, it.colorArgb, it.sortOrder) },
                 expenses = dao.expenses().map {
                     ExpenseDto(
                         it.id, it.amountMinor, it.currency, it.categoryId, it.merchant, it.note, it.occurredAt,
                         it.source, it.status, it.rawNotificationId, it.subscriptionId, it.createdAt,
+                        it.kind, it.fromAccount, it.toAccount, it.myShareMinor,
                     )
                 },
                 merchantRules = dao.merchantRules().map { MerchantRuleDto(it.merchantKey, it.categoryId) },
@@ -87,6 +92,18 @@ class BackupRepository(
             dao.insertExpenses(file.expenses.map { it.toEntity() })
             dao.insertExpenseTags(file.expenseTags.map { it.toEntity() })
             dao.insertReviewItems(file.reviewItems.map { it.toEntity() })
+            // Format 1 has no banks/cards: keep the current (seeded) rows instead of wiping them.
+            if (file.sourceApps.isNotEmpty()) {
+                dao.clearSourceApps()
+                dao.insertSourceApps(file.sourceApps.map { it.toEntity() })
+            }
+            if (file.ownCards.isNotEmpty()) {
+                dao.clearOwnCards()
+                dao.insertOwnCards(file.ownCards.map { it.toEntity() })
+            }
+        }
+        file.bankSettings?.let { b ->
+            settings.update { it.copy(autoDetectBanks = b.autoDetect, manualBankPick = b.manualPick) }
         }
         try {
             onImported?.invoke()
@@ -112,7 +129,7 @@ class BackupRepository(
             null
         } ?: throw IllegalArgumentException("Not a backup file")
         val format = (root["format"] as? JsonPrimitive)?.intOrNull
-        require(format == BackupFormat.FORMAT) { "Unknown backup format: $format" }
+        require(format != null && format in BackupFormat.MIN_FORMAT..BackupFormat.FORMAT) { "Unknown backup format: $format" }
         return try {
             lenient.decodeFromJsonElement(BackupFile.serializer(), root)
         } catch (e: SerializationException) {

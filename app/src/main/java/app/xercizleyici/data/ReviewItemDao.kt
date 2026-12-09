@@ -20,6 +20,9 @@ interface ReviewItemDao {
     @Query("SELECT COUNT(*) FROM review_item WHERE resolved = 0")
     fun observeOpenCount(): Flow<Int>
 
+    @Query("SELECT * FROM review_item WHERE expenseId = :expenseId AND resolved = 0")
+    suspend fun openForExpense(expenseId: Long): List<ReviewItem>
+
     @Query("SELECT * FROM review_item WHERE id = :id")
     suspend fun getById(id: Long): ReviewItem?
 }

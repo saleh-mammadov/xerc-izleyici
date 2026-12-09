@@ -36,6 +36,8 @@ class SettingsStoreTest {
             budgetAlert80PeriodStart = 1_699_000_000_000L,
             budgetAlert100PeriodStart = 1_699_500_000_000L,
             setupStepsSkipped = setOf(1, 3),
+            autoDetectBanks = false,
+            manualBankPick = false,
         )
         store.update { changed }
         assertEquals(changed, store.current())
@@ -61,5 +63,22 @@ class SettingsStoreTest {
         assertEquals(emptySet<Int>(), cleared.setupStepsSkipped)
         assertEquals(10, cleared.periodStartDay)
         assertEquals(true, cleared.onboardingDone)
+    }
+
+    @Test
+    fun settings_bankTogglesDefaultTrueAndPersist() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = SettingsStore(context)
+
+        assertEquals(true, store.current().autoDetectBanks)
+        assertEquals(true, store.current().manualBankPick)
+
+        store.update { it.copy(autoDetectBanks = false) }
+        assertEquals(false, store.current().autoDetectBanks)
+        assertEquals(true, store.current().manualBankPick)
+
+        store.update { it.copy(manualBankPick = false) }
+        assertEquals(false, store.current().autoDetectBanks)
+        assertEquals(false, store.current().manualBankPick)
     }
 }

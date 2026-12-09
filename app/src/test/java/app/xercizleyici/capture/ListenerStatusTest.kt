@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -40,5 +41,28 @@ class ListenerStatusTest {
     @Test
     fun requestRebind_doesNotThrow() {
         ListenerStatus.requestRebind(context)
+    }
+
+    @Before
+    fun reset() {
+        ListenerStatus.listenerBound = false
+    }
+
+    @Test
+    fun connected_whenBound() {
+        ListenerStatus.listenerBound = true
+        assertTrue(ListenerStatus.isConnected(context))
+    }
+
+    @Test
+    fun disconnected_afterUnbind() {
+        ListenerStatus.listenerBound = true
+        ListenerStatus.listenerBound = false
+        assertFalse(ListenerStatus.isConnected(context))
+    }
+
+    @Test
+    fun freshProcess_false() {
+        assertFalse(ListenerStatus.isConnected(context))
     }
 }

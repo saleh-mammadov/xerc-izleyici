@@ -156,6 +156,22 @@ class ExpenseRepositoryTest {
     }
 
     @Test
+    fun quickPicks_ignoreNonExpenseKinds() = runTest {
+        val day = LocalDate.of(2026, 1, 12)
+        suspend fun row(merchant: String, kind: String) = db.expenseDao().insert(
+            Expense(
+                amountMinor = 700, categoryId = CategoryIds.ERZAQ, merchant = merchant, note = null,
+                occurredAt = millis(day), source = ExpenseSource.BANK, createdAt = now, kind = kind,
+            ),
+        )
+        repeat(3) { row("Maaş", app.xercizleyici.data.ExpenseKind.INCOMING) }
+        repeat(3) { row("Kart köçürməsi", app.xercizleyici.data.ExpenseKind.OWN_TRANSFER) }
+        row("Bravo", app.xercizleyici.data.ExpenseKind.EXPENSE)
+
+        assertEquals(listOf(QuickPick("Bravo", 700, CategoryIds.ERZAQ)), repo.quickPicks())
+    }
+
+    @Test
     fun quickPicks_includeWalletByMerchant_excludeNeedsAzn() = runTest {
         val day = LocalDate.of(2026, 1, 12)
         suspend fun wallet(merchant: String, amount: Long, status: String = ExpenseStatus.OK) =

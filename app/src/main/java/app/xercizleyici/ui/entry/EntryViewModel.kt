@@ -152,6 +152,18 @@ class EntryViewModel(
         }
     }
 
+    /**
+     * Edit mode: re-reads the stored expense after something else changed it (a split), so a later
+     * [save] does not overwrite it with the old snapshot. Fields being edited are left untouched.
+     */
+    fun refreshOriginal(): Job = viewModelScope.launch {
+        val id = original?.expense?.id ?: return@launch
+        loadExpense(id)?.let { original = it }
+    }.also { refreshJob = it }
+
+    /** The latest [refreshOriginal]; [save] waits for it so it never writes the old snapshot. */
+    private var refreshJob: Job? = null
+
     private suspend fun orderByLastUsed(all: List<Category>): List<Category> {
         val today = Instant.ofEpochMilli(now()).atZone(zone).toLocalDate()
         val recent = try {
@@ -302,6 +314,7 @@ class EntryViewModel(
         _state.update { it.copy(saving = true, showError = false) }
         return viewModelScope.launch {
             try {
+                refreshJob?.join()
                 val edited = original
                 var change: CategoryChange? = null
                 if (edited == null) {

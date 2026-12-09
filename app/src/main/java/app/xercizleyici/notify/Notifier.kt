@@ -45,6 +45,7 @@ object Notifier {
         contentIntent: PendingIntent? = null,
         actions: List<NotificationCompat.Action> = emptyList(),
         color: Int? = null,
+        deleteIntent: PendingIntent? = null,
     ): Boolean {
         if (!canPost(context)) return false
         return try {
@@ -57,6 +58,7 @@ object Notifier {
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             if (contentIntent != null) builder.setContentIntent(contentIntent)
             if (color != null) builder.setColor(color)
+            if (deleteIntent != null) builder.setDeleteIntent(deleteIntent)
             actions.forEach { builder.addAction(it) }
             NotificationManagerCompat.from(context).notify(id, builder.build())
             true

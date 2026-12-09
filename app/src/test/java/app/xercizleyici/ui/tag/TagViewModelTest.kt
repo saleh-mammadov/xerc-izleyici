@@ -61,4 +61,20 @@ class TagViewModelTest {
         assertEquals("Digər", state.rows[1].categoryName)
         assertEquals("AZAL Bilet", state.rows[2].label)
     }
+
+    @Test
+    fun nonExpenseRowsAreHidden_andSplitCountsShare() = runTest {
+        val categories = CategoryRepository(db).also { it.ensureSeeded() }
+        val expenses = ExpenseRepository(db, now = { 1L }, zone = ZoneOffset.UTC)
+        val split = expenses.addManual(6_000, CategoryIds.DIGER, "Restoran", 1_000, listOf("iş"))
+        expenses.split(split, 2_000, null)
+        val transfer = expenses.addManual(20_000, CategoryIds.DIGER, null, 2_000, listOf("iş"))
+        expenses.setKind(transfer, app.xercizleyici.data.ExpenseKind.OWN_TRANSFER)
+
+        val vm = TagViewModel("iş", TagRepository(db), categories, ZoneOffset.UTC)
+        val state = vm.state.first { it.loaded && it.count >= 1 }
+
+        assertEquals(listOf(split), state.rows.map { it.expenseId })
+        assertEquals(2_000L, state.totalMinor)
+    }
 }

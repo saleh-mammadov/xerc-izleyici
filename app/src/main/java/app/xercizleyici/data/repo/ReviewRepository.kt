@@ -6,6 +6,9 @@ import kotlinx.coroutines.CancellationException
 import app.xercizleyici.data.AppDatabase
 import app.xercizleyici.data.CategoryIds
 import app.xercizleyici.data.Expense
+import app.xercizleyici.data.Debt
+import app.xercizleyici.data.DebtDirection
+import app.xercizleyici.data.ExpenseKind
 import app.xercizleyici.data.ExpenseSource
 import app.xercizleyici.data.ExpenseStatus
 import app.xercizleyici.data.MerchantRule
@@ -49,8 +52,8 @@ class ReviewRepository(
         val raw = item.rawNotificationId?.let { db.rawNotificationDao().getById(it) }
         val expense = item.expenseId?.let { expenses.getById(it) }
         val original = if (item.reason == ReviewReason.POSSIBLE_DUPLICATE && expense != null) {
-            expenses.walletBetween(expense.occurredAt - WINDOW_MS, expense.occurredAt + WINDOW_MS + 1).firstOrNull {
-                it.id != expense.id && it.amountMinor == expense.amountMinor && it.currency == expense.currency &&
+            expenses.autoBetween(expense.occurredAt - WINDOW_MS, expense.occurredAt + WINDOW_MS + 1).firstOrNull {
+                it.kind == ExpenseKind.EXPENSE && it.id != expense.id && it.amountMinor == expense.amountMinor && it.currency == expense.currency &&
                     MerchantKey.normalize(it.merchant.orEmpty()) == MerchantKey.normalize(expense.merchant.orEmpty())
             }
         } else null
@@ -122,6 +125,43 @@ class ReviewRepository(
         resolve(item)
     }.also { changed() }
 
+    /** UNCONFIRMED_BANK "Düzdür": the expense stays, the review is resolved. */
+    suspend fun confirm(reviewId: Long) = db.withTransaction {
+        val item = open(reviewId) ?: return@withTransaction
+        resolve(item)
+    }.also { changed() }
+
+    /** "Xərc deyil": the row stays but no longer counts. */
+    suspend fun markNotExpense(reviewId: Long) = setKind(reviewId, ExpenseKind.NOT_EXPENSE)
+
+    /** OTHER_TRANSFER "Xərc": the transfer counts as an expense. */
+    suspend fun transferAsExpense(reviewId: Long) = setKind(reviewId, ExpenseKind.EXPENSE)
+
+    /** OTHER_TRANSFER "Borc": the money was lent to [person]; the row stops counting as an expense. */
+    suspend fun transferAsDebt(reviewId: Long, person: String) = db.withTransaction {
+        val item = open(reviewId) ?: return@withTransaction
+        val e = item.expenseId?.let { expenses.getById(it) }
+        if (e != null) {
+            db.debtDao().insert(
+                Debt(
+                    person = person.trim(),
+                    amountMinor = e.amountMinor,
+                    direction = DebtDirection.LENT,
+                    occurredAt = e.occurredAt,
+                    note = e.toAccount,
+                ),
+            )
+            expenses.update(e.copy(kind = ExpenseKind.NOT_EXPENSE, note = DEBT_NOTE_PREFIX + person.trim()))
+        }
+        resolve(item)
+    }.also { changed() }
+
+    private suspend fun setKind(reviewId: Long, kind: String) = db.withTransaction {
+        val item = open(reviewId) ?: return@withTransaction
+        item.expenseId?.let { expenses.getById(it) }?.let { expenses.update(it.copy(kind = kind)) }
+        resolve(item)
+    }.also { changed() }
+
     private suspend fun changed() {
         try {
             onChanged()
@@ -136,7 +176,9 @@ class ReviewRepository(
 
     private suspend fun resolve(item: ReviewItem) = reviews.update(item.copy(resolved = true))
 
-    private companion object {
-        const val WINDOW_MS = 120_000L
+    companion object {
+        /** Note of a row turned into a debt by "Borc"; such a row cannot be counted as an expense again. */
+        const val DEBT_NOTE_PREFIX = "Borc: "
+        private const val WINDOW_MS = 120_000L
     }
 }

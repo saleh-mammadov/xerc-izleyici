@@ -16,6 +16,7 @@ import app.xercizleyici.domain.QuickPick
 import app.xercizleyici.ui.category.RoomMerchantRuleAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -189,6 +190,44 @@ class EntryViewModelTest {
     }
 
     @Test
+    fun split_thenSaveEdit_keepsShare() = runTest {
+        val id = expenses.addManual(2_000, CategoryIds.ERZAQ, "Bazar", now - 1000, emptyList())
+        val vm = newVm(id)
+        vm.state.first { !it.loading }
+        vm.setNote("yeni qeyd")
+        assertTrue(expenses.split(id, 800, null))
+        vm.refreshOriginal().join()
+        vm.save().join()
+        val saved = allExpenses().single().expense
+        assertEquals(800L, saved.myShareMinor)
+        assertEquals("yeni qeyd", saved.note)
+    }
+
+    @Test
+    fun editAmountBelowShare_clearsShare() = runTest {
+        val id = expenses.addManual(2_000, CategoryIds.ERZAQ, null, now - 1000, emptyList())
+        expenses.split(id, 800, null)
+        val vm = newVm(id)
+        vm.state.first { !it.loading }
+        vm.setExpression("8")
+        vm.save().join()
+        assertEquals(null, allExpenses().single().expense.myShareMinor)
+    }
+
+    @Test
+    fun editAmountAboveShare_keepsShare() = runTest {
+        val id = expenses.addManual(2_000, CategoryIds.ERZAQ, null, now - 1000, emptyList())
+        expenses.split(id, 800, null)
+        val vm = newVm(id)
+        vm.state.first { !it.loading }
+        vm.setExpression("30")
+        vm.save().join()
+        val e = allExpenses().single().expense
+        assertEquals(3_000L, e.amountMinor)
+        assertEquals(800L, e.myShareMinor)
+    }
+
+    @Test
     fun editPrefill_thousands() = runTest {
         val id = expenses.addManual(123_450, CategoryIds.GEYIM, null, now - 1000, emptyList())
         val vm = newVm(id)
@@ -215,5 +254,34 @@ class EntryViewModelTest {
         vm2.setExpression("8")
         vm2.save().join()
         assertNull(vm2.state.value.categoryChange)
+    }
+
+    @Test
+    fun saveRightAfterSplit_waitsForPendingRefresh() = runTest {
+        val id = expenses.addManual(2_000, CategoryIds.ERZAQ, "Bazar", now - 1000, emptyList())
+        var gate: CompletableDeferred<Unit>? = null
+        val vm = EntryViewModel(
+            expenses = expenses,
+            categories = CategoryRepository(db),
+            rules = RoomMerchantRuleAccess(db),
+            tags = TagRepository(db),
+            loadExpense = { eid -> gate?.await(); loadExpense(eid) },
+            expenseId = id,
+            now = { now },
+            zone = zone,
+        ).also { vms += it }
+        vm.state.first { !it.loading }
+        vm.setNote("yeni qeyd")
+        assertTrue(expenses.split(id, 800, null))
+
+        gate = CompletableDeferred()
+        vm.refreshOriginal()
+        val save = vm.save() // tapped before the refresh finished
+        gate.complete(Unit)
+        save.join()
+
+        val saved = allExpenses().single().expense
+        assertEquals(800L, saved.myShareMinor)
+        assertEquals("yeni qeyd", saved.note)
     }
 }

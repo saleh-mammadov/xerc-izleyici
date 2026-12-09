@@ -21,6 +21,7 @@ object Routes {
     const val CATEGORIES = "categories"
     const val SETTINGS = "settings"
     const val RAW = "raw"
+    const val BANKS = "settings/banks"
 
     const val ARG_STEP = "step"
     const val ARG_ID = "id"

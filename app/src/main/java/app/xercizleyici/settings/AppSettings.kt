@@ -17,4 +17,6 @@ data class AppSettings(
     val budgetAlert80PeriodStart: Long? = null,
     val budgetAlert100PeriodStart: Long? = null,
     val setupStepsSkipped: Set<Int> = emptySet(),
+    val autoDetectBanks: Boolean = true,
+    val manualBankPick: Boolean = true,
 )

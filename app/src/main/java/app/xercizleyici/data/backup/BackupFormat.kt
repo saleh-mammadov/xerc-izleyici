@@ -6,7 +6,9 @@ import app.xercizleyici.data.Debt
 import app.xercizleyici.data.Expense
 import app.xercizleyici.data.ExpenseTag
 import app.xercizleyici.data.MerchantRule
+import app.xercizleyici.data.OwnCard
 import app.xercizleyici.data.ReviewItem
+import app.xercizleyici.data.SourceApp
 import app.xercizleyici.data.Subscription
 import app.xercizleyici.data.Tag
 import kotlinx.serialization.Serializable
@@ -25,10 +27,14 @@ data class BackupFile(
     val tags: List<TagDto> = emptyList(),
     val expenseTags: List<ExpenseTagDto> = emptyList(),
     val reviewItems: List<ReviewItemDto> = emptyList(),
+    val sourceApps: List<SourceAppDto> = emptyList(),
+    val ownCards: List<OwnCardDto> = emptyList(),
+    val bankSettings: BankSettingsDto? = null,
 )
 
 object BackupFormat {
-    const val FORMAT = 1
+    const val FORMAT = 2
+    const val MIN_FORMAT = 1
 }
 
 @Serializable
@@ -50,10 +56,14 @@ data class ExpenseDto(
     val rawNotificationId: Long?,
     val subscriptionId: Long?,
     val createdAt: Long,
+    val kind: String = "EXPENSE",
+    val fromAccount: String? = null,
+    val toAccount: String? = null,
+    val myShareMinor: Long? = null,
 ) {
     fun toEntity() = Expense(
         id, amountMinor, currency, categoryId, merchant, note, occurredAt, source, status,
-        rawNotificationId, subscriptionId, createdAt,
+        rawNotificationId, subscriptionId, createdAt, kind, fromAccount, toAccount, myShareMinor,
     )
 }
 
@@ -114,3 +124,16 @@ data class ReviewItemDto(
 ) {
     fun toEntity() = ReviewItem(id, rawNotificationId, expenseId, reason, createdAt, resolved)
 }
+
+@Serializable
+data class SourceAppDto(val packageName: String, val state: String, val label: String?, val decidedAt: Long) {
+    fun toEntity() = SourceApp(packageName, state, label, decidedAt)
+}
+
+@Serializable
+data class OwnCardDto(val last4: String, val bankLabel: String?, val auto: Boolean, val addedAt: Long) {
+    fun toEntity() = OwnCard(last4, bankLabel, auto, addedAt)
+}
+
+@Serializable
+data class BankSettingsDto(val autoDetect: Boolean, val manualPick: Boolean)

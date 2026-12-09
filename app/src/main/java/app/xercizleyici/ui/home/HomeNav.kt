@@ -40,7 +40,11 @@ fun NavGraphBuilder.homeGraph(nav: NavController) {
             actions = HomeActions(
                 onSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                 onDebts = { nav.navigate(Routes.DEBTS) },
-                onFixListener = { nav.navigate(Routes.setup(1)) },
+                onFixListener = {
+                    // Tapping also nudges the system to rebind; the setup page still offers the access settings.
+                    ListenerStatus.requestRebind(context)
+                    nav.navigate(Routes.setup(1))
+                },
                 onReview = { nav.navigate(Routes.REVIEW) },
                 onBackup = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                 onCategory = { id -> nav.navigate(Routes.category(id, state.categoryRange)) },
@@ -53,6 +57,7 @@ fun NavGraphBuilder.homeGraph(nav: NavController) {
                 },
                 onPeriod = vm::selectPeriod,
                 onSliceTap = vm::onSliceTap,
+                onMarkExpense = vm::markAsExpense,
                 onPrevMonth = { vm.previousMonth() },
                 onNextMonth = { vm.nextMonth() },
             ),

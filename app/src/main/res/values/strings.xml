@@ -58,7 +58,7 @@
     <string name="home_debts_lent">Sənə borclu:</string>
     <string name="home_debts_borrowed">Sənin borcun:</string>
     <string name="home_banner_listener">Avtomatik qeyd işləmir — düzəlt</string>
-    <string name="home_banner_review">%1$d Wallet bildirişi yoxlanmalıdır</string>
+    <string name="home_banner_review">%1$d bildiriş yoxlanmalıdır</string>
     <string name="home_banner_backup">Ehtiyat nüsxə alınmadı</string>
     <string name="home_period_week">Bu həftə</string>
     <string name="home_period_month">Bu ay</string>
@@ -192,6 +192,7 @@
     <string name="category_swipe_category">Kateqoriya</string>
     <string name="category_pick_title">Kateqoriya seç</string>
     <string name="category_source_wallet">Wallet</string>
+    <string name="category_source_bank">Bank</string>
     <string name="category_source_cash">Nağd</string>
     <string name="category_source_subscription">Abunəlik</string>
     <string name="category_row_subtitle">%1$s · %2$s</string>
@@ -221,7 +222,7 @@
     <string name="set_listener_off">Deaktiv</string>
     <string name="set_last_auto">Son avtomatik qeyd: %1$s</string>
     <string name="set_last_auto_none">Hələ avtomatik qeyd yoxdur</string>
-    <string name="set_raw">Son Wallet bildirişləri (xam)</string>
+    <string name="set_raw">Son bildirişlər (xam)</string>
     <string name="set_lock">Barmaq izi kilidi</string>
     <string name="set_lock_sub">Telefonda ekran kilidi (PIN, şablon və ya barmaq izi) qurulmalıdır</string>
     <string name="set_lock_needs_screen_lock">Əvvəlcə telefonda ekran kilidi qur</string>
@@ -248,7 +249,7 @@
     <string name="set_import_done">Məlumat yükləndi</string>
     <string name="set_import_bad">Fayl tanınmadı və ya format dəstəklənmir</string>
     <string name="set_import_failed">Yükləmək alınmadı</string>
-    <string name="raw_title">Son Wallet bildirişləri (xam)</string>
+    <string name="raw_title">Son bildirişlər (xam)</string>
 
     <!-- Task 13: reminders, alerts, month summary, widget -->
     <string name="alert80_title">Büdcənin 80%-i xərcləndi</string>
@@ -298,4 +299,42 @@
     <string name="wallet_notif_price_action">Yenilə</string>
     <string name="wallet_notif_price_done">%1$s yeniləndi: %2$s</string>
     <string name="wallet_notif_unknown_merchant">Mağaza</string>
+    <string name="split_title">Ödənişi böl</string>
+    <string name="split_my_share">Sənin payın neçədir?</string>
+    <string name="split_person">Kim qaytaracaq? (istəyə bağlı)</string>
+    <string name="split_cancel">Bölməni ləğv et</string>
+    <string name="split_amount_of_total">%1$s · ümumi %2$s</string>
+    <string name="split_action">Böl</string>
+    <string name="channel_new_bank">Yeni bank sualları</string>
+
+    <string name="bank_new_found">Yeni bank tapıldı: %1$s. Bildirişləri oxunsun?</string>
+    <string name="bank_yes">Bəli</string>
+    <string name="bank_no">Yox</string>
+    <string name="settings_banks">Bank tətbiqləri</string>
+    <string name="banks_auto_detect">Yeni bankları avtomatik tanı</string>
+    <string name="banks_manual_pick">Bankları əllə seç</string>
+    <string name="banks_reading">Oxunan tətbiqlər</string>
+    <string name="banks_other_apps">Telefondakı digər tətbiqlər</string>
+    <string name="banks_my_cards">Kartlarım</string>
+    <string name="banks_card_invalid">4 rəqəm daxil et</string>
+    <string name="banks_add_card">Əlavə et</string>
+    <string name="banks_add_card_title">Kart əlavə et</string>
+    <string name="banks_card_last4">Kartın son 4 rəqəmi</string>
+    <string name="banks_remove_card">Kartı sil</string>
+    <string name="excluded_title">Xərcə daxil deyil</string>
+    <string name="excluded_note">Öz kartların arasında köçürmə və nağdlaşdırma xərc sayılmır.</string>
+    <string name="excluded_transfer">Köçürmə</string>
+    <string name="excluded_cash">Nağdlaşdırma</string>
+    <string name="excluded_split">Bölünmüş: başqalarının payı</string>
+    <string name="excluded_not_expense">Xərc deyil</string>
+    <string name="excluded_is_expense">Bu xərcdir</string>
+    <string name="review_transfer_expense">Xərc</string>
+    <string name="review_transfer_debt">Borc</string>
+    <string name="review_not_expense">Xərc deyil</string>
+    <string name="review_correct">Düzdür</string>
+    <string name="review_unconfirmed_bank">Bank xərcini yoxla</string>
+    <string name="review_other_transfer">Başqasına köçürmə</string>
+    <string name="review_debt_person_title">Kimə borc verdin?</string>
+    <string name="review_debt_person_hint">Ad</string>
+    <string name="home_listener_stopped">Avtomatik qeyd dayanıb</string>
 </resources>

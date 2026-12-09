@@ -71,4 +71,41 @@ class MigrationTest {
             }
         }
     }
+
+    @Test
+    fun migrate2to3_keepsExpensesAsExpense() {
+        helper.createDatabase(2).use { c ->
+            c.execSQL(
+                "INSERT INTO category (id, name, colorArgb, sortOrder) VALUES (1, 'Ərzaq', 0, 1)",
+            )
+            c.execSQL(
+                "INSERT INTO expense (amountMinor, currency, categoryId, merchant, note, occurredAt, " +
+                    "source, status, rawNotificationId, subscriptionId, createdAt) VALUES " +
+                    "(2340, 'AZN', 1, 'Bravo', NULL, 1000, 'WALLET', 'OK', NULL, NULL, 1000)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(3).use { db ->
+            db.prepare("SELECT kind, myShareMinor, fromAccount, toAccount FROM expense").use { st ->
+                assertEquals(true, st.step())
+                assertEquals("EXPENSE", st.getText(0))
+                assertEquals(true, st.isNull(1))
+                assertEquals(true, st.isNull(2))
+                assertEquals(true, st.isNull(3))
+            }
+            assertEquals(5L, db.count("SELECT COUNT(*) FROM source_app WHERE state = 'ALLOWED'"))
+            // No cards are seeded: they are learned from bank notifications or added in Settings.
+            assertEquals(0L, db.count("SELECT COUNT(*) FROM own_card"))
+        }
+    }
+
+    @Test
+    fun migrate3to4_ownCardsAreNotRemoved() {
+        helper.createDatabase(3).use { c ->
+            c.execSQL("INSERT INTO own_card (last4, bankLabel, auto, addedAt) VALUES ('1111', NULL, 1, 5)")
+        }
+        helper.runMigrationsAndValidate(4).use { db ->
+            assertEquals(1L, db.count("SELECT COUNT(*) FROM own_card WHERE last4 = '1111' AND removed = 0"))
+        }
+    }
 }

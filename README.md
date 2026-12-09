@@ -3,9 +3,9 @@
 
 # Xərc izləyici
 
-**A private, offline expense tracker for Android that records Google Wallet payments automatically.**
+**A private, offline expense tracker for Android that records card payments automatically from bank and Google Wallet notifications.**
 
-Monthly budget · thin donut overview · cash entry in two taps · subscriptions · debts · reminders
+Monthly budget · thin donut overview · own transfers kept out of the budget · split payments · cash entry in two taps · subscriptions · debts
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)
@@ -43,12 +43,16 @@ Monthly budget · thin donut overview · cash entry in two taps · subscriptions
 - Change versus last month for every category (e.g. `−26%`)
 
 **Recording expenses**
-- **Automatic Google Wallet capture** via a notification listener — amount, merchant and time are parsed from the payment notification
+- **Automatic capture from bank apps** (Birbank, Leobank, m10) and Google Wallet via a notification listener — amount, merchant, card and time are parsed from the notification
+- **New bank apps are detected**: when an unknown app posts something that looks like a bank message, the app asks once whether to read it; bank apps can also be picked by hand in *Settings → Bank apps*
+- **Transfers between your own cards and cash withdrawals are not counted** as spending; they are listed separately under the categories. Own transfers are recognised from the recipient card or by pairing the outgoing and incoming notifications of two banks
+- **Split a payment**: enter only your share, the rest stays out of the budget and can be tracked as money owed to you
+- Bank adverts and refunds are not counted; one payment reported by both the bank and Wallet is recorded once
 - Learns categories per merchant: categorize "Bravo" once, every later Bravo payment lands in *Groceries*
 - Cash entry with an inline calculator (`12+3,5 = 15,50 ₼`), "Yesterday" chip, notes and `#tags`
 - Quick picks: your most frequent expenses saved with one tap
 - Separate **"Nağd xərc" launcher entry** (works with Samsung Good Lock back-tap), Quick Settings tile, home-screen widget and app shortcut
-- Review queue for anything uncertain: unparsed notifications, possible duplicates, foreign-currency payments
+- Review queue for anything uncertain: unrecognised bank formats, transfers to other people (expense, debt or not an expense), possible duplicates, foreign-currency payments
 
 **Recurring money**
 - Subscriptions charged automatically on their due day, reminder the day before, price-change detection — never double-counted with the Wallet payment
@@ -64,7 +68,7 @@ Monthly budget · thin donut overview · cash entry in two taps · subscriptions
 
 ## How it works
 
-Google Wallet has no public API for transaction history, so the app reads the payment notification that Wallet posts. A `NotificationListenerService` accepts only Google Wallet / Google Play services notifications, stores the raw text, and a tolerant parser extracts amount, currency and merchant. Anything it cannot read safely goes to the review queue instead of being guessed or dropped.
+Neither banks nor Google Wallet offer a public API for transaction history, so the app reads the notifications they post. A `NotificationListenerService` passes each notification through a gate: allowed bank apps are stored as raw text, unknown apps that look like a bank message trigger a one-time question, and everything else (chats, social apps) is discarded without being stored. A classifier then decides whether the text is a purchase, a transfer, a cash withdrawal or incoming money; only purchases count toward the budget. Anything it cannot read safely goes to the review queue instead of being guessed or dropped. The listener rebinds itself after app updates, reboots and every 15 minutes.
 
 ## Tech stack
 
@@ -75,15 +79,15 @@ Google Wallet has no public API for transaction history, so the app reads the pa
 | Background | WorkManager (subscriptions, reminders, weekly backup), NotificationListenerService |
 | System | Glance widget, Quick Settings tile, BiometricPrompt, Storage Access Framework |
 | Serialization | kotlinx.serialization (backup format) |
-| Tests | JUnit 4, Robolectric, kotlinx-coroutines-test — **200+ unit tests** |
+| Tests | JUnit 4, Robolectric, kotlinx-coroutines-test — **300+ unit tests** |
 | Design | Google Stitch mock-ups in [`docs/stitch`](docs/stitch) |
 
 ```
 app/src/main/java/app/xercizleyici/
-├── domain/      pure logic: money format, amount calculator, periods, Wallet parser
-├── data/        Room entities & DAOs, repositories, Wallet ingest, backup
-├── capture/     notification listener
-├── ui/          Compose screens (home, entry, category, subscriptions, debts, settings…)
+├── domain/      pure logic: money format, amount calculator, periods, Wallet and bank parsers
+├── data/        Room entities & DAOs, repositories, Wallet and bank ingest, backup
+├── capture/     notification listener, capture gate, listener self-heal
+├── ui/          Compose screens (home, entry, category, split, bank apps, subscriptions, debts, settings…)
 ├── work/        WorkManager jobs
 ├── notify/      notifications & receivers
 └── system/      widget, tile, app lock
@@ -108,16 +112,18 @@ Requirements: Android Studio (JDK 17+), Android SDK 36.
 
 ## Status
 
-Version **0.2.1**. All screens and flows are implemented and tested on a Galaxy S25 Ultra. The Wallet parser is tolerant by design and will be tuned against more real notification samples.
+Version **0.3.0**. Tested on a Galaxy S25 Ultra with real Birbank and Leobank notifications (own transfers, adverts). Purchase formats of each bank are tuned as real samples arrive; until then bank purchases are counted and flagged for a quick check.
 
 ---
 
 ## Azərbaycanca
 
-**Xərc izləyici** — Android üçün şəxsi, internetsiz xərc tətbiqi. Google Wallet ödənişlərini bildirişdən avtomatik yazır, nağd xərcləri iki toxunuşla əlavə etməyə imkan verir və aylıq büdcəni nazik halqa diaqramla göstərir.
+**Xərc izləyici** — Android üçün şəxsi, internetsiz xərc tətbiqi. Bank tətbiqlərinin (Birbank, Leobank, m10) və Google Wallet-in bildirişlərindən ödənişləri avtomatik yazır, nağd xərcləri iki toxunuşla əlavə etməyə imkan verir və aylıq büdcəni nazik halqa diaqramla göstərir.
 
 - Aylıq büdcə, kateqoriyalar, keçən ayla müqayisə
-- Google Wallet ödənişlərinin avtomatik qeydi, mağazaya görə kateqoriya öyrənmə
+- Bank və Google Wallet ödənişlərinin avtomatik qeydi, yeni bank tətbiqini tanıma, mağazaya görə kateqoriya öyrənmə
+- Öz kartlar arası köçürmə və nağdlaşdırma xərc sayılmır, ayrıca göstərilir
+- Ödənişi böl: yalnız öz payın xərc sayılır
 - Kalkulyatorlu nağd xərc formu, tez seçim, "Nağd xərc" ikonu, vidcet
 - Abunəliklər, borclar, etiketlər, "Yoxlanmalı" siyahısı
 - Büdcə xəbərdarlığı, ay sonu xülasəsi, axşam xatırlatması

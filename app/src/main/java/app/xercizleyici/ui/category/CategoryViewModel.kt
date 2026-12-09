@@ -86,7 +86,7 @@ class CategoryViewModel(
                         items = items,
                         totalMinor = items.asSequence().map { it.expense }
                             .filter { it.currency == "AZN" && it.status != ExpenseStatus.NEEDS_AZN }
-                            .sumOf { it.amountMinor },
+                            .sumOf { it.myShareMinor ?: it.amountMinor },
                     )
                 }
             }.catch { e ->

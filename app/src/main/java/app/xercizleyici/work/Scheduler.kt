@@ -18,6 +18,7 @@ object Scheduler {
     private const val TAG = "Scheduler"
     const val DAILY_NAME = "daily_worker"
     const val EVENING_NAME = "evening_worker"
+    const val LISTENER_WATCHDOG_NAME = "listener_watchdog"
     const val DAILY_MINUTES = 9 * 60
 
     /**
@@ -36,6 +37,7 @@ object Scheduler {
     fun scheduleAll(context: Context) {
         val app = context.applicationContext
         try {
+            enqueueListenerWatchdog(app)
             enqueue(app, DAILY_NAME, DAILY_MINUTES, ExistingPeriodicWorkPolicy.KEEP, DailyWorker::class.java)
             val scope = (app as? XercApp)?.appScope
             scope?.launch {
@@ -71,6 +73,12 @@ object Scheduler {
         } catch (e: Exception) {
             Log.w(TAG, "Evening rescheduling failed", e)
         }
+    }
+
+    private fun enqueueListenerWatchdog(context: Context) {
+        val request = PeriodicWorkRequest.Builder(ListenerWatchdogWorker::class.java, 15, TimeUnit.MINUTES).build()
+        WorkManager.getInstance(context)
+            .enqueueUniquePeriodicWork(LISTENER_WATCHDOG_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
     private fun enqueue(

@@ -150,4 +150,19 @@ class CategoryViewModelTest {
         assertEquals(CategoryIds.KAFE, db.expenseDao().getById(id)?.categoryId)
         assertEquals(CategoryIds.KAFE, db.merchantRuleDao().get(MerchantKey.normalize("Bravo Market"))?.categoryId)
     }
+
+    @Test
+    fun uncategorised_listsOnlyExpenseRows_andTotalUsesShare() = runTest {
+        fun row(kind: String, amount: Long, share: Long? = null) = Expense(
+            amountMinor = amount, categoryId = CategoryIds.KATEQORIYASIZ, merchant = null, note = null,
+            occurredAt = now - 1000, source = ExpenseSource.BANK, createdAt = now, kind = kind, myShareMinor = share,
+        )
+        db.expenseDao().insert(row(app.xercizleyici.data.ExpenseKind.INCOMING, 50_000))
+        db.expenseDao().insert(row(app.xercizleyici.data.ExpenseKind.OWN_TRANSFER, 20_000))
+        val split = db.expenseDao().insert(row(app.xercizleyici.data.ExpenseKind.EXPENSE, 6_000, share = 2_000))
+        val vm = newVm(CategoryIds.KATEQORIYASIZ)
+        val state = vm.state.first { !it.loading && it.items.isNotEmpty() }
+        assertEquals(listOf(split), state.items.map { it.expense.id })
+        assertEquals(2_000L, state.totalMinor)
+    }
 }

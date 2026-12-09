@@ -8,7 +8,12 @@ import app.xercizleyici.data.BudgetPeriod
 import app.xercizleyici.data.Debt
 import app.xercizleyici.data.Expense
 import app.xercizleyici.data.ExpenseSource
+import app.xercizleyici.data.ExpenseKind
 import app.xercizleyici.data.ExpenseTag
+import app.xercizleyici.data.OwnCard
+import app.xercizleyici.data.SourceApp
+import app.xercizleyici.data.SourceAppSeeds
+import app.xercizleyici.data.SourceState
 import app.xercizleyici.data.MerchantRule
 import app.xercizleyici.data.RawNotification
 import app.xercizleyici.data.ReviewItem
@@ -20,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
@@ -32,12 +38,14 @@ import java.io.ByteArrayOutputStream
 class BackupRepositoryTest {
     private lateinit var db: AppDatabase
     private lateinit var repo: BackupRepository
+    private lateinit var settings: SettingsStore
 
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
-        repo = BackupRepository(db, SettingsStore(context), now = { 5_000L })
+        settings = SettingsStore(context)
+        repo = BackupRepository(db, settings, now = { 5_000L })
     }
 
     @After
@@ -84,7 +92,7 @@ class BackupRepositoryTest {
     @Test
     fun import_rejectsUnknownFormat() = runTest {
         seed()
-        val bad = """{"format":2,"exportedAt":1,"expenses":[]}"""
+        val bad = """{"format":3,"exportedAt":1,"expenses":[]}"""
         assertThrows(IllegalArgumentException::class.java) {
             kotlinx.coroutines.runBlocking { repo.import(ByteArrayInputStream(bad.toByteArray())) }
         }
@@ -92,5 +100,69 @@ class BackupRepositoryTest {
             kotlinx.coroutines.runBlocking { repo.import(ByteArrayInputStream("not json".toByteArray())) }
         }
         assertEquals("existing data untouched", 2, db.backupDao().expenses().size)
+    }
+
+    private suspend fun seedBanks() {
+        SourceAppSeeds.forEach { (pkg, label) -> db.sourceAppDao().upsert(SourceApp(pkg, SourceState.ALLOWED, label, 1L)) }
+        // The user's existing cards (fake numbers); none are seeded by the app.
+        listOf("5501" to "Birbank", "5502" to "Birbank", "5503" to "Birbank", "5504" to "Leobank")
+            .forEach { (last4, bank) -> db.ownCardDao().insertIgnore(OwnCard(last4, bank, false, 1L)) }
+    }
+
+    @Test
+    fun roundTrip_v2_keepsKindsShareSourcesCards() = runTest {
+        seed()
+        seedBanks()
+        db.sourceAppDao().upsert(SourceApp("com.new.bank", SourceState.DENIED, "Yeni", 7L))
+        db.ownCardDao().insertIgnore(OwnCard("1111", null, true, 8L))
+        db.backupDao().insertExpenses(
+            listOf(
+                Expense(3, 10_000, "AZN", 1, null, null, 3_000, ExpenseSource.WALLET, createdAt = 3_001, kind = ExpenseKind.EXPENSE, myShareMinor = 4_000),
+                Expense(4, 2_000, "AZN", 1, null, null, 4_000, ExpenseSource.WALLET, createdAt = 4_001, kind = ExpenseKind.OWN_TRANSFER, fromAccount = "5501", toAccount = "5504"),
+            ),
+        )
+        settings.update { it.copy(autoDetectBanks = false, manualBankPick = false) }
+        val out = ByteArrayOutputStream().also { repo.export(it) }
+        val json = out.toString(Charsets.UTF_8)
+
+        db.backupDao().clearExpenses()
+        db.ownCardDao().delete("1111")
+        settings.update { it.copy(autoDetectBanks = true, manualBankPick = true) }
+        repo.import(ByteArrayInputStream(out.toByteArray()))
+
+        val expenses = db.backupDao().expenses().associateBy { it.id }
+        assertEquals(4_000L, expenses.getValue(3).myShareMinor)
+        assertEquals(ExpenseKind.OWN_TRANSFER, expenses.getValue(4).kind)
+        assertEquals("5501", expenses.getValue(4).fromAccount)
+        assertEquals("5504", expenses.getValue(4).toAccount)
+        assertEquals(SourceState.DENIED, db.sourceAppDao().get("com.new.bank")?.state)
+        assertEquals(setOf("5501", "5502", "5503", "5504", "1111"), db.ownCardDao().all().map { it.last4 }.toSet())
+        assertEquals(false, settings.current().autoDetectBanks)
+        assertEquals(false, settings.current().manualBankPick)
+        assertEquals(json, ByteArrayOutputStream().also { repo.export(it) }.toString(Charsets.UTF_8))
+    }
+
+    @Test
+    fun restore_format1_defaults() = runTest {
+        seed()
+        seedBanks()
+        val v1 = """
+            {"format":1,"exportedAt":1,
+             "categories":[{"id":1,"name":"Qida","colorArgb":4278190080,"sortOrder":0}],
+             "expenses":[
+              {"id":1,"amountMinor":1250,"currency":"AZN","categoryId":1,"merchant":"Bravo","note":null,"occurredAt":1000,"source":"WALLET","status":"OK","rawNotificationId":null,"subscriptionId":null,"createdAt":1001},
+              {"id":2,"amountMinor":300,"currency":"AZN","categoryId":1,"merchant":null,"note":null,"occurredAt":2000,"source":"CASH","status":"OK","rawNotificationId":null,"subscriptionId":null,"createdAt":2001}
+             ]}
+        """.trimIndent()
+        repo.import(ByteArrayInputStream(v1.toByteArray()))
+
+        val expenses = db.backupDao().expenses()
+        assertEquals(2, expenses.size)
+        assertEquals(listOf(ExpenseKind.EXPENSE, ExpenseKind.EXPENSE), expenses.map { it.kind })
+        assertNull(expenses[0].myShareMinor)
+        assertNull(expenses[0].fromAccount)
+        assertEquals(5, db.sourceAppDao().allowedPackages().size)
+        assertEquals(4, db.ownCardDao().all().size)
+        assertEquals(true, settings.current().autoDetectBanks)
     }
 }

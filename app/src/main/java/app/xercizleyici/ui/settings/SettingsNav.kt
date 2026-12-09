@@ -11,6 +11,7 @@ fun NavGraphBuilder.settingsGraph(nav: NavController) {
             onCategories = { nav.navigate(Routes.CATEGORIES) },
             onDebts = { nav.navigate(Routes.DEBTS) },
             onRaw = { nav.navigate(Routes.RAW) },
+            onBanks = { nav.navigate(Routes.BANKS) },
         )
     }
 }

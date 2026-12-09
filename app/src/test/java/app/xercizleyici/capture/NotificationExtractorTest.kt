@@ -14,24 +14,6 @@ import org.robolectric.RobolectricTestRunner
 class NotificationExtractorTest {
 
     @Test
-    fun shouldCapture_onlyWalletAndGms() {
-        assertTrue(CapturedPackages.shouldCapture(CapturedPackages.WALLET, isOngoing = false))
-        assertTrue(CapturedPackages.shouldCapture(CapturedPackages.GMS, isOngoing = false))
-        assertFalse(CapturedPackages.shouldCapture("com.whatsapp", isOngoing = false))
-        assertFalse(CapturedPackages.shouldCapture("az.kapitalbank.birbank", isOngoing = false))
-    }
-
-    @Test
-    fun shouldCapture_skipsOngoingGms() {
-        assertFalse(CapturedPackages.shouldCapture(CapturedPackages.GMS, isOngoing = true))
-    }
-
-    @Test
-    fun shouldCapture_keepsOngoingWallet() {
-        assertTrue(CapturedPackages.shouldCapture(CapturedPackages.WALLET, isOngoing = true))
-    }
-
-    @Test
     fun extract_readsAllTextFields() {
         val extras = Bundle().apply {
             putCharSequence(Notification.EXTRA_TITLE, "Google Wallet")

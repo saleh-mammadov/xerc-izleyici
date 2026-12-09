@@ -49,6 +49,8 @@ class SettingsStore(context: Context) {
         val budgetAlert80PeriodStart = longPreferencesKey("budget_alert_80_period_start")
         val budgetAlert100PeriodStart = longPreferencesKey("budget_alert_100_period_start")
         val setupStepsSkipped = stringSetPreferencesKey("setup_steps_skipped")
+        val autoDetectBanks = booleanPreferencesKey("auto_detect_banks")
+        val manualBankPick = booleanPreferencesKey("manual_bank_pick")
     }
 
     private fun Preferences.toAppSettings(): AppSettings {
@@ -72,6 +74,8 @@ class SettingsStore(context: Context) {
             budgetAlert100PeriodStart = this[Keys.budgetAlert100PeriodStart],
             setupStepsSkipped = this[Keys.setupStepsSkipped]
                 ?.mapNotNull { it.toIntOrNull() }?.toSet() ?: d.setupStepsSkipped,
+            autoDetectBanks = this[Keys.autoDetectBanks] ?: d.autoDetectBanks,
+            manualBankPick = this[Keys.manualBankPick] ?: d.manualBankPick,
         )
     }
 
@@ -92,6 +96,8 @@ class SettingsStore(context: Context) {
         setOrRemove(Keys.budgetAlert80PeriodStart, s.budgetAlert80PeriodStart)
         setOrRemove(Keys.budgetAlert100PeriodStart, s.budgetAlert100PeriodStart)
         this[Keys.setupStepsSkipped] = s.setupStepsSkipped.map { it.toString() }.toSet()
+        this[Keys.autoDetectBanks] = s.autoDetectBanks
+        this[Keys.manualBankPick] = s.manualBankPick
     }
 
     private fun <T> MutablePreferences.setOrRemove(key: Preferences.Key<T>, value: T?) {

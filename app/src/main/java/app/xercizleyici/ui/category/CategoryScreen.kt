@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.Payments
@@ -260,6 +261,7 @@ private fun ExpenseRow(item: ExpenseWithTags, fallbackTitle: String, onClick: ()
     val e = item.expense
     val (icon, sourceLabel) = when (e.source) {
         ExpenseSource.WALLET -> Icons.Outlined.AccountBalanceWallet to stringResource(R.string.category_source_wallet)
+        ExpenseSource.BANK -> Icons.Outlined.AccountBalance to stringResource(R.string.category_source_bank)
         ExpenseSource.SUBSCRIPTION -> Icons.Outlined.Autorenew to stringResource(R.string.category_source_subscription)
         else -> Icons.Outlined.Payments to stringResource(R.string.category_source_cash)
     }
@@ -305,7 +307,15 @@ private fun ExpenseRow(item: ExpenseWithTags, fallbackTitle: String, onClick: ()
                 }
             }
         }
-        if (e.currency == "AZN") {
+        val share = e.myShareMinor
+        if (e.currency == "AZN" && share != null) {
+            Text(
+                stringResource(R.string.split_amount_of_total, MoneyFormat.format(share), MoneyFormat.format(e.amountMinor)),
+                style = KitText.TitleMd,
+                color = XercColors.TextPrimary,
+                maxLines = 1,
+            )
+        } else if (e.currency == "AZN") {
             MoneyText(e.amountMinor, XercColors.TextPrimary, KitText.TitleMd)
         } else {
             Text("${MoneyFormat.formatPlain(e.amountMinor)} ${e.currency}", style = KitText.TitleMd, color = XercColors.TextSecondary, maxLines = 1)

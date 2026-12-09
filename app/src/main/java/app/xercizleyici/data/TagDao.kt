@@ -32,7 +32,7 @@ interface TagDao {
 
     @Query(
         "SELECT expense.* FROM expense INNER JOIN expense_tag ON expense_tag.expenseId = expense.id " +
-            "INNER JOIN tag ON tag.id = expense_tag.tagId WHERE tag.name = :name ORDER BY expense.occurredAt DESC",
+            "INNER JOIN tag ON tag.id = expense_tag.tagId WHERE tag.name = :name AND expense.kind = 'EXPENSE' ORDER BY expense.occurredAt DESC",
     )
     fun observeExpensesForTag(name: String): Flow<List<Expense>>
 

@@ -3,6 +3,7 @@ package app.xercizleyici.data.repo
 import androidx.room.withTransaction
 import app.xercizleyici.data.AppDatabase
 import app.xercizleyici.data.Expense
+import app.xercizleyici.data.ExpenseKind
 import app.xercizleyici.data.ExpenseSource
 import app.xercizleyici.data.Subscription
 import app.xercizleyici.domain.SubscriptionMatch
@@ -110,7 +111,8 @@ class SubscriptionRepository(
         val sub = dao.getById(id) ?: return null
         val to = today().plusDays(1).startMillis()
         val from = today().minusDays(LOOKBACK_DAYS).startMillis()
-        return expenses.walletBetween(from, to)
+        return expenses.autoBetween(from, to)
+            .filter { it.kind == ExpenseKind.EXPENSE }
             .filter { it.subscriptionId == sub.id || SubscriptionMatch.nameMatches(sub.name, it.merchant) }
             .maxByOrNull { it.occurredAt }
             ?.amountMinor
@@ -120,7 +122,7 @@ class SubscriptionRepository(
         val from = due.minusDays(MATCH_DAYS).startMillis()
         val to = due.plusDays(MATCH_DAYS + 1).startMillis()
         if (expenses.bySubscriptionBetween(sub.id, from, to).isNotEmpty()) return true
-        return expenses.walletBetween(from, to).any { SubscriptionMatch.nameMatches(sub.name, it.merchant) }
+        return expenses.autoBetween(from, to).any { it.kind == ExpenseKind.EXPENSE && SubscriptionMatch.nameMatches(sub.name, it.merchant) }
     }
 
     private fun LocalDate.startMillis(): Long = atStartOfDay(zone).toInstant().toEpochMilli()

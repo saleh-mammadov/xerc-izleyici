@@ -9,7 +9,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.xercizleyici.data.BudgetPeriod
 import app.xercizleyici.data.Category
+import app.xercizleyici.data.ExpenseKind
 import app.xercizleyici.data.repo.DebtTotals
+import app.xercizleyici.data.repo.ExcludedRow
 import app.xercizleyici.domain.BudgetMath
 import app.xercizleyici.domain.DateRange
 import app.xercizleyici.domain.PeriodMath
@@ -19,6 +21,8 @@ import app.xercizleyici.ui.kit.DonutSlice
 import app.xercizleyici.ui.kit.Period
 import app.xercizleyici.ui.theme.XercColors
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -72,6 +76,10 @@ data class HomeUiState(
     /** Null when no debt is open (the debts line is hidden). */
     val debts: DebtTotals? = null,
     val listenerOff: Boolean = false,
+    /** Notification access is granted but the listener is not connected ("Avtomatik qeyd dayanıb"). */
+    val listenerDisconnected: Boolean = false,
+    /** "Xərcə daxil deyil" rows of the selected chip range. */
+    val excluded: List<ExcludedRow> = emptyList(),
     val reviewCount: Int = 0,
     val backupFailed: Boolean = false,
 )
@@ -89,6 +97,7 @@ private data class ChipData(
     val totals: Map<Long, Long>,
     val previousTotals: Map<Long, Long>,
     val range: DateRange,
+    val excluded: List<ExcludedRow>,
 )
 
 private data class Extras(
@@ -97,6 +106,7 @@ private data class Extras(
     val settings: AppSettings,
     val reviewCount: Int,
     val listenerEnabled: Boolean,
+    val listenerConnected: Boolean,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -108,11 +118,15 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
     private val chip = MutableStateFlow(Period.MONTH)
     private val selected = MutableStateFlow<Long?>(null)
     private val listenerEnabled = MutableStateFlow(sources.listenerEnabled())
+    /** Assumed true until [verifyListener] has seen the service unbound after a rebind attempt. */
+    private val listenerConnected = MutableStateFlow(true)
+    private var verifyJob: Job? = null
 
     /** Bumped on every resume so "today" and the current period are re-evaluated (month rollover). */
     private val resumeTick = MutableStateFlow(0)
 
     init {
+        verifyListener()
         viewModelScope.launch {
             // observePeriodContaining never creates periods: create up to today first.
             runCatching { sources.ensureCurrentPeriod() }
@@ -141,7 +155,9 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
             } else {
                 range
             }
-            combine(sources.categoryTotals(range), previous) { now, prev -> ChipData(c, now, prev, shown) }
+            combine(sources.categoryTotals(range), previous, sources.excluded(shown)) { now, prev, excluded ->
+                ChipData(c, now, prev, shown, excluded)
+            }
         }
 
     private val monthSpent: Flow<Long> = month.flatMapLatest { sources.spent(it.range) }
@@ -151,8 +167,8 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
         sources.debtTotals(),
         sources.settings(),
         sources.reviewCount(),
-        listenerEnabled,
-    ) { cats, debts, settings, review, listener -> Extras(cats, debts, settings, review, listener) }
+        combine(listenerEnabled, listenerConnected) { enabled, connected -> enabled to connected },
+    ) { cats, debts, settings, review, listener -> Extras(cats, debts, settings, review, listener.first, listener.second) }
 
     val state: StateFlow<HomeUiState> = combine(month, monthSpent, chipData, extras, selected) { m, spent, data, x, sel ->
         build(m, spent, data, x, sel)
@@ -171,12 +187,35 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
     /** Called on every resume: re-reads notification access and creates a new period after a month change. */
     fun refreshListener() {
         listenerEnabled.value = sources.listenerEnabled()
+        verifyListener()
         if (ready.value) {
             viewModelScope.launch {
                 runCatching { sources.ensureCurrentPeriod() }
                 resumeTick.value++
             }
         }
+    }
+
+    /**
+     * The in-process "bound" flag is false on a cold start until the system binds the service, so a
+     * disconnected reading first triggers a rebind and is re-read after [REBIND_WAIT_MS] before the banner shows.
+     */
+    private fun verifyListener() {
+        verifyJob?.cancel()
+        if (!sources.listenerEnabled() || sources.listenerConnected()) {
+            listenerConnected.value = true
+            return
+        }
+        verifyJob = viewModelScope.launch {
+            runCatching { sources.healIfNeeded() }
+            delay(REBIND_WAIT_MS)
+            listenerConnected.value = sources.listenerConnected()
+        }
+    }
+
+    /** "Bu xərcdir": the excluded row counts as spending again. */
+    fun markAsExpense(expenseId: Long) {
+        viewModelScope.launch { runCatching { sources.setKind(expenseId, ExpenseKind.EXPENSE) } }
     }
 
     /** Shows the period containing [date] (e.g. from the month summary notification). */
@@ -287,6 +326,8 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
             categories = rows,
             debts = x.debts.takeIf { it.lentOpen > 0 || it.borrowedOpen > 0 },
             listenerOff = !x.listenerEnabled,
+            listenerDisconnected = x.listenerEnabled && !x.listenerConnected,
+            excluded = data.excluded,
             reviewCount = x.reviewCount,
             backupFailed = x.settings.lastBackupFailed,
         )
@@ -296,6 +337,8 @@ class HomeViewModel(private val sources: HomeSources) : ViewModel() {
         DateRange(LocalDate.ofEpochDay(startEpochDay), LocalDate.ofEpochDay(endEpochDayExclusive))
 
     companion object {
+        /** How long a rebind gets before "Avtomatik qeyd dayanıb" is shown. */
+        const val REBIND_WAIT_MS = 3_000L
         /** Donut key of the white "remaining" slice (category ids are positive). */
         const val REMAINING_KEY = -1L
         private val ALL_START: LocalDate = LocalDate.of(1970, 1, 1)

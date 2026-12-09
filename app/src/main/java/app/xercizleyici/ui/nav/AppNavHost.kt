@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
+import app.xercizleyici.ui.banks.banksGraph
 import app.xercizleyici.ui.raw.rawGraph
 import app.xercizleyici.ui.categories.categoriesGraph
 import app.xercizleyici.ui.category.categoryGraph
@@ -49,6 +50,7 @@ fun AppNavHost(nav: NavHostController, startDestination: String, modifier: Modif
             categoriesGraph(nav)
             settingsGraph(nav)
             rawGraph(nav)
+            banksGraph(nav)
         }
     }
 }

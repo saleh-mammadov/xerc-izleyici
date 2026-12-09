@@ -24,6 +24,8 @@ import app.xercizleyici.system.AppLock
 import app.xercizleyici.system.AppLockPrompt
 import app.xercizleyici.system.LockScreen
 import app.xercizleyici.notify.MonthSummary
+import app.xercizleyici.notify.WalletNotifier
+import app.xercizleyici.ui.split.SplitExpenseSheet
 import app.xercizleyici.ui.home.HomePeriodRequest
 import app.xercizleyici.ui.nav.AppNavHost
 import app.xercizleyici.ui.nav.Routes
@@ -49,6 +51,9 @@ class MainActivity : FragmentActivity() {
 
     /** Epoch day of the budget period to show on Home (month summary tap); null = none pending. */
     private var periodRequest by mutableStateOf<Long?>(null)
+
+    /** Expense id whose "Ödənişi böl" sheet was requested by a notification; null = none. */
+    private var splitRequest by mutableStateOf<Long?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,6 +115,10 @@ class MainActivity : FragmentActivity() {
                             }
                             periodRequest = null
                         }
+                        val splitId = splitRequest
+                        if (splitId != null && isLocked == false) {
+                            SplitExpenseSheet(expenseId = splitId, onDismiss = { splitRequest = null })
+                        }
                     }
                     when {
                         isLocked == true -> Box(Modifier.fillMaxSize().pointerInput(Unit) {}) {
@@ -134,6 +143,11 @@ class MainActivity : FragmentActivity() {
         if (intent != null && intent.hasExtra(MonthSummary.EXTRA_PERIOD_START)) {
             periodRequest = intent.getLongExtra(MonthSummary.EXTRA_PERIOD_START, 0L)
             intent.removeExtra(MonthSummary.EXTRA_PERIOD_START)
+        }
+        if (intent != null && intent.hasExtra(WalletNotifier.EXTRA_SPLIT_EXPENSE_ID)) {
+            val id = intent.getLongExtra(WalletNotifier.EXTRA_SPLIT_EXPENSE_ID, 0L)
+            if (id > 0) splitRequest = id
+            intent.removeExtra(WalletNotifier.EXTRA_SPLIT_EXPENSE_ID)
         }
     }
 

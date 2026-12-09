@@ -7,6 +7,8 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import app.xercizleyici.graph
+import app.xercizleyici.domain.BankClassifier
+import app.xercizleyici.notify.NewBankNotifier
 import app.xercizleyici.notify.WalletNotifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +30,8 @@ class WalletListenerService : NotificationListenerService() {
      */
     override fun onListenerConnected() {
         super.onListenerConnected()
-        recordState(KEY_LAST_CONNECTED)
+        ListenerStatus.listenerBound = true
+        recordState(ListenerStatus.KEY_LAST_CONNECTED)
         try {
             activeNotifications?.forEach { capture(it) }
         } catch (e: Exception) {
@@ -38,7 +41,8 @@ class WalletListenerService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
-        recordState(KEY_LAST_DISCONNECTED)
+        ListenerStatus.listenerBound = false
+        recordState(ListenerStatus.KEY_LAST_DISCONNECTED)
         try {
             requestRebind(ComponentName(this, WalletListenerService::class.java))
         } catch (e: Exception) {
@@ -51,7 +55,6 @@ class WalletListenerService : NotificationListenerService() {
             if (sbn == null) return
             val notification = sbn.notification ?: return
             val isOngoing = (notification.flags and Notification.FLAG_ONGOING_EVENT) != 0
-            if (!CapturedPackages.shouldCapture(sbn.packageName, isOngoing)) return
             val raw = NotificationExtractor.extract(
                 packageName = sbn.packageName,
                 key = sbn.key,
@@ -66,13 +69,34 @@ class WalletListenerService : NotificationListenerService() {
             scope.launch {
                 try {
                     val graph = app.graph
-                    val rowId = graph.db.rawNotificationDao().insert(raw)
-                    // -1 = already stored (unique index): record each notification once.
-                    if (rowId > 0) {
-                        val outcome = graph.expenses.addFromWallet(rowId, raw.copy(id = rowId))
-                        if (graph.settings.current().walletExpenseNotificationsEnabled) {
-                            WalletNotifier.show(app, outcome)
+                    val gate = CaptureGate.decide(
+                        pkg = raw.packageName,
+                        selfPkg = app.packageName,
+                        isOngoing = isOngoing,
+                        state = graph.sources.state(raw.packageName),
+                        autoDetect = graph.settings.current().autoDetectBanks,
+                        looksLikeBank = {
+                            BankClassifier.looksLikeBankMessage(
+                                listOfNotNull(raw.title, raw.text, raw.bigText).joinToString("\n"),
+                            )
+                        },
+                    )
+                    when (gate) {
+                        Gate.CAPTURE -> {
+                            val rowId = graph.db.rawNotificationDao().insert(raw)
+                            // -1 = already stored (unique index): record each notification once.
+                            if (rowId > 0) {
+                                val outcome = graph.expenses.addFromWallet(rowId, raw.copy(id = rowId))
+                                if (graph.settings.current().walletExpenseNotificationsEnabled) {
+                                    WalletNotifier.show(app, outcome)
+                                }
+                            }
                         }
+                        // Nothing is written until the user answers the question.
+                        Gate.ASK -> if (PendingBankQuestions.hold(raw.packageName, raw)) {
+                            NewBankNotifier.ask(app, raw.packageName, appLabel(raw.packageName))
+                        }
+                        Gate.DROP -> Unit
                     }
                 } catch (e: Exception) {
                     Log.w(TAG, "recording failed", e)
@@ -83,10 +107,16 @@ class WalletListenerService : NotificationListenerService() {
         }
     }
 
+    private fun appLabel(pkg: String): String = try {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+    } catch (e: Exception) {
+        pkg
+    }
+
     /** Readable over adb: shared_prefs/listener_state.xml. */
     private fun recordState(key: String) {
         try {
-            getSharedPreferences(PREFS_LISTENER_STATE, MODE_PRIVATE)
+            getSharedPreferences(ListenerStatus.PREFS_LISTENER_STATE, MODE_PRIVATE)
                 .edit()
                 .putLong(key, System.currentTimeMillis())
                 .apply()
@@ -102,8 +132,5 @@ class WalletListenerService : NotificationListenerService() {
 
     private companion object {
         const val TAG = "WalletListener"
-        const val PREFS_LISTENER_STATE = "listener_state"
-        const val KEY_LAST_CONNECTED = "last_connected"
-        const val KEY_LAST_DISCONNECTED = "last_disconnected"
     }
 }

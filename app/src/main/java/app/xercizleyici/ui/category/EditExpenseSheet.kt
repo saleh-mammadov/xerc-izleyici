@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -69,6 +70,7 @@ import app.xercizleyici.ui.kit.CategoryChip
 import app.xercizleyici.ui.kit.KitColors
 import app.xercizleyici.ui.kit.KitText
 import app.xercizleyici.ui.kit.PrimaryButton
+import app.xercizleyici.ui.split.SplitExpenseSheet
 import app.xercizleyici.ui.theme.XercColors
 
 private val SheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
@@ -111,6 +113,7 @@ fun EditExpenseSheet(
     }
     LaunchedEffect(state.missing) { if (state.missing) onDismiss() }
     var pickingDate by rememberSaveable { mutableStateOf(false) }
+    var splitting by rememberSaveable { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -205,6 +208,14 @@ fun EditExpenseSheet(
                 }
             }
 
+            TextButton(
+                onClick = { splitting = true },
+                enabled = !state.loading,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.split_title), style = KitText.TitleMd, color = XercColors.Remaining)
+            }
+
             Row(
                 Modifier.padding(top = 8.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -227,6 +238,15 @@ fun EditExpenseSheet(
                 )
             }
         }
+    }
+
+    if (splitting) {
+        SplitExpenseSheet(
+            expenseId = expenseId,
+            onDismiss = { splitting = false },
+            // Keep the edit sheet and its unsaved fields; only refresh the stored snapshot.
+            onDone = { splitting = false; vm.refreshOriginal() },
+        )
     }
 
     if (pickingDate) {

@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Download
@@ -78,7 +79,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun SettingsRoute(onCategories: () -> Unit, onDebts: () -> Unit, onRaw: () -> Unit) {
+fun SettingsRoute(onCategories: () -> Unit, onDebts: () -> Unit, onRaw: () -> Unit, onBanks: () -> Unit) {
     val context = LocalContext.current
     val vm: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
     val state by vm.state.collectAsStateWithLifecycle()
@@ -120,6 +121,7 @@ fun SettingsRoute(onCategories: () -> Unit, onDebts: () -> Unit, onRaw: () -> Un
         onCategories = onCategories,
         onDebts = onDebts,
         onRaw = onRaw,
+        onBanks = onBanks,
         onPickFolder = { folderPicker.launch(null) },
         onExport = { exportPicker.launch("xerc-izleyici-${LocalDate.now()}.json") },
         onImport = { importPicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
@@ -150,6 +152,7 @@ fun SettingsScreen(
     onCategories: () -> Unit,
     onDebts: () -> Unit,
     onRaw: () -> Unit,
+    onBanks: () -> Unit,
     onPickFolder: () -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
@@ -227,6 +230,8 @@ fun SettingsScreen(
                     }
                 })
             Divider()
+            NavRow(Icons.Outlined.AccountBalance, stringResource(R.string.settings_banks), onClick = onBanks)
+            Divider()
             NavRow(Icons.AutoMirrored.Outlined.ReceiptLong, stringResource(R.string.set_raw), onClick = onRaw)
             Divider()
             ToggleRow(
@@ -294,12 +299,12 @@ private fun formatWhen(epochMillis: Long, now: Long): String {
 }
 
 @Composable
-private fun SectionLabel(res: Int) {
+internal fun SectionLabel(res: Int) {
     Text(stringResource(res), style = KitText.LabelLg, color = XercColors.TextSecondary, modifier = Modifier.padding(start = 8.dp, top = 8.dp))
 }
 
 @Composable
-private fun Divider() {
+internal fun Divider() {
     Box(Modifier.fillMaxWidth().size(width = 0.dp, height = 1.dp).background(KitColors.Outline))
 }
 
@@ -344,7 +349,7 @@ private fun NavRow(
 }
 
 @Composable
-private fun ToggleRow(
+internal fun ToggleRow(
     title: String,
     checked: Boolean,
     subtitle: String? = null,

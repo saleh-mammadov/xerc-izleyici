@@ -39,6 +39,8 @@ class ExpenseDaoTest {
         currency: String = "AZN",
         status: String = ExpenseStatus.OK,
         source: String = ExpenseSource.CASH,
+        kind: String = ExpenseKind.EXPENSE,
+        myShare: Long? = null,
     ) = Expense(
         amountMinor = amount,
         currency = currency,
@@ -49,6 +51,8 @@ class ExpenseDaoTest {
         source = source,
         status = status,
         createdAt = at,
+        kind = kind,
+        myShareMinor = myShare,
     )
 
     @Test
@@ -64,6 +68,62 @@ class ExpenseDaoTest {
             .associate { it.categoryId to it.totalMinor }
         assertEquals(mapOf(CategoryIds.ERZAQ to 1250L, CategoryIds.KAFE to 1000L), totals)
         assertEquals(2250L, dao.observeTotal(0, 10_000).first())
+    }
+
+    @Test
+    fun total_excludesNonExpenseKinds() = runTest {
+        dao.insert(e(1000))
+        dao.insert(e(500, kind = ExpenseKind.OWN_TRANSFER))
+        dao.insert(e(300, kind = ExpenseKind.CASH_WITHDRAWAL))
+        dao.insert(e(200, kind = ExpenseKind.NOT_EXPENSE))
+        dao.insert(e(100, kind = ExpenseKind.INCOMING))
+        dao.insert(e(700, kind = ExpenseKind.OTHER_TRANSFER))
+        assertEquals(1000L, dao.observeTotal(0, 10_000).first())
+        assertEquals(
+            mapOf(CategoryIds.ERZAQ to 1000L),
+            dao.observeCategoryTotals(0, 10_000).first().associate { it.categoryId to it.totalMinor },
+        )
+    }
+
+    @Test
+    fun total_usesMyShare() = runTest {
+        dao.insert(e(3600, myShare = 1200))
+        assertEquals(1200L, dao.observeTotal(0, 10_000).first())
+        assertEquals(
+            mapOf(CategoryIds.ERZAQ to 1200L),
+            dao.observeCategoryTotals(0, 10_000).first().associate { it.categoryId to it.totalMinor },
+        )
+    }
+
+    @Test
+    fun excluded_listsTransfersCashNotExpenseAndSplit() = runTest {
+        dao.insert(e(1000, at = 1_000))
+        dao.insert(e(500, at = 1_001, kind = ExpenseKind.OWN_TRANSFER))
+        dao.insert(e(300, at = 1_002, kind = ExpenseKind.CASH_WITHDRAWAL))
+        dao.insert(e(200, at = 1_003, kind = ExpenseKind.NOT_EXPENSE))
+        dao.insert(e(100, at = 1_004, kind = ExpenseKind.INCOMING))
+        dao.insert(e(700, at = 1_005, kind = ExpenseKind.OTHER_TRANSFER))
+        dao.insert(e(3600, at = 1_006, myShare = 1200))
+        val rows = dao.observeExcluded(0, 10_000).first()
+        assertEquals(listOf(3600L, 200L, 300L, 500L), rows.map { it.amountMinor })
+    }
+
+    @Test
+    fun bankKindBetween_joinsPackageName() = runTest {
+        val rawId = db.rawNotificationDao().insert(
+            RawNotification(
+                packageName = "com.ftfarm.leo", notificationKey = "k", postTime = 1, channelId = null,
+                category = null, title = null, text = null, bigText = null, subText = null,
+                tickerText = null, titleBig = null, summaryText = null, infoText = null,
+                textLines = null, capturedAt = 1,
+            ),
+        )
+        dao.insert(e(500, at = 1_000, source = ExpenseSource.BANK, kind = ExpenseKind.OWN_TRANSFER).copy(rawNotificationId = rawId))
+        dao.insert(e(600, at = 1_001, source = ExpenseSource.BANK, kind = ExpenseKind.OWN_TRANSFER))
+        dao.insert(e(700, at = 1_002, source = ExpenseSource.BANK))
+        val rows = dao.bankKindBetween(listOf(ExpenseKind.OWN_TRANSFER), 0, 10_000)
+        assertEquals(listOf(600L, 500L), rows.map { it.expense.amountMinor })
+        assertEquals(listOf(null, "com.ftfarm.leo"), rows.map { it.packageName })
     }
 
     @Test
@@ -85,7 +145,7 @@ class ExpenseDaoTest {
         dao.insert(e(100, at = 1_000, source = ExpenseSource.WALLET))
         dao.insert(e(200, at = 1_100, source = ExpenseSource.CASH))
         dao.insert(e(300, at = 1_200, source = ExpenseSource.CASH))
-        assertEquals(listOf(100L), dao.walletBetween(0, 5_000).map { it.amountMinor })
+        assertEquals(listOf(100L), dao.autoBetween(0, 5_000).map { it.amountMinor })
         assertEquals(2, dao.countCashBetween(0, 5_000))
         assertEquals(1, dao.countCashBetween(1_150, 5_000))
     }

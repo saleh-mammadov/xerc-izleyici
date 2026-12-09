@@ -108,4 +108,43 @@ class ReviewRepositoryTest {
         assertEquals(0, review.observeOpenCount().first())
         assertTrue(allExpenses().isEmpty())
     }
+
+    private suspend fun bankPurchase(t: Long): Long {
+        val raw = RawNotification(
+            packageName = "az.kapitalbank.mbanking", notificationKey = "k${seq++}", postTime = t, channelId = null,
+            category = null, title = "Alış", text = "Kart: ****5501\nMəbləğ: 11.51 AZN\nARAZ", bigText = null,
+            subText = null, tickerText = null, capturedAt = t,
+        )
+        val id = db.rawNotificationDao().insert(raw)
+        expenses.addFromWallet(id, raw.copy(id = id)) as WalletOutcome.Recorded
+        return review.observeOpen().first().single().item.id
+    }
+
+    @Test
+    fun confirm_keepsExpense_resolvesReview() = runTest {
+        val out = bankPurchase(100_000L)
+
+        review.confirm(out)
+
+        assertEquals(0, review.observeOpenCount().first())
+        assertEquals(app.xercizleyici.data.ExpenseKind.EXPENSE, allExpenses().single().kind)
+        assertEquals(1151L, db.expenseDao().observeTotal(0, Long.MAX_VALUE).first())
+    }
+
+    @Test
+    fun transferAsExpense_countsTransfer() = runTest {
+        val raw = RawNotification(
+            packageName = "az.kapitalbank.mbanking", notificationKey = "t", postTime = 100_000L, channelId = null,
+            category = null, title = "Köçürmə", text = "Kart: 411111******5503\nMəbləğ: 5.0 AZN\nKöçürməni alan X・1234",
+            bigText = null, subText = null, tickerText = null, capturedAt = 1,
+        )
+        val id = db.rawNotificationDao().insert(raw)
+        val out = expenses.addFromWallet(id, raw.copy(id = id)) as WalletOutcome.NeedsReview
+        assertEquals(0L, db.expenseDao().observeTotal(0, Long.MAX_VALUE).first())
+
+        review.transferAsExpense(out.reviewId)
+
+        assertEquals(500L, db.expenseDao().observeTotal(0, Long.MAX_VALUE).first())
+        assertEquals(0, review.observeOpenCount().first())
+    }
 }

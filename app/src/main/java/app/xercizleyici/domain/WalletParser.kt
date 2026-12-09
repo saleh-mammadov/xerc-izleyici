@@ -40,7 +40,8 @@ object WalletParser {
 
     /** Amount extraction without the refund check (review screen: refund notification kept as an expense). */
     fun parseIgnoringRefund(raw: RawNotification): ParsedPayment? {
-        for (field in fields(raw)) {
+        for (original in fields(raw)) {
+            val field = stripBalanceLines(original)
             val match = amountRegex.find(field) ?: continue
             val number = (match.groups["n1"] ?: match.groups["n2"])!!.value
             val currencyToken = (match.groups["c1"] ?: match.groups["c2"])!!.value
@@ -63,7 +64,26 @@ object WalletParser {
         listOf(
             raw.title, raw.titleBig, raw.text, raw.bigText, raw.subText,
             raw.summaryText, raw.infoText, raw.textLines,
-        ).filterNot { it.isNullOrBlank() }.map { it!! }
+        ).filterNot { it.isNullOrBlank() }.map { BankText.clean(it!!) }
+
+    private val balanceLine = Regex("""^(?:Balans|Balance|Qalıq|Bakiye)(?!\p{L})""", RegexOption.IGNORE_CASE)
+
+    /** True when the line (after cleaning/trimming) starts with a balance keyword. */
+    internal fun isBalanceLine(line: String): Boolean = balanceLine.containsMatchIn(BankText.clean(line).trim())
+
+    /** Drops balance lines: their amounts are never the transaction amount. */
+    internal fun stripBalanceLines(text: String): String =
+        text.lines().filterNot { isBalanceLine(it) }.joinToString("\n")
+
+    /** First non-balance amount in [text] as (minor units, ISO currency), or null. */
+    internal fun findAmount(text: String): Pair<Long, String>? {
+        val match = amountRegex.find(stripBalanceLines(BankText.clean(text))) ?: return null
+        val number = (match.groups["n1"] ?: match.groups["n2"])!!.value
+        val token = (match.groups["c1"] ?: match.groups["c2"])!!.value
+        val amount = toMinor(number)?.takeIf { it > 0 } ?: return null
+        val currency = currencyCode(token) ?: return null
+        return amount to currency
+    }
 
     private fun merchant(raw: RawNotification, amountField: String, match: MatchResult): String? {
         val candidate = listOf(raw.title, raw.text).firstOrNull { f ->

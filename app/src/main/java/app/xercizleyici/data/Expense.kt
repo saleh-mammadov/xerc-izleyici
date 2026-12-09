@@ -1,5 +1,6 @@
 package app.xercizleyici.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -21,6 +22,10 @@ data class Expense(
     val rawNotificationId: Long? = null,
     val subscriptionId: Long? = null,
     val createdAt: Long,
+    @ColumnInfo(defaultValue = "EXPENSE") val kind: String = ExpenseKind.EXPENSE,
+    val fromAccount: String? = null,
+    val toAccount: String? = null,
+    val myShareMinor: Long? = null,
 )
 
 data class CategoryTotal(val categoryId: Long, val totalMinor: Long)

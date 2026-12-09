@@ -9,7 +9,9 @@ import app.xercizleyici.data.Debt
 import app.xercizleyici.data.Expense
 import app.xercizleyici.data.ExpenseTag
 import app.xercizleyici.data.MerchantRule
+import app.xercizleyici.data.OwnCard
 import app.xercizleyici.data.ReviewItem
+import app.xercizleyici.data.SourceApp
 import app.xercizleyici.data.Subscription
 import app.xercizleyici.data.Tag
 
@@ -25,6 +27,8 @@ interface BackupDao {
     @Query("SELECT * FROM tag ORDER BY id") suspend fun tags(): List<Tag>
     @Query("SELECT * FROM expense_tag ORDER BY expenseId, tagId") suspend fun expenseTags(): List<ExpenseTag>
     @Query("SELECT * FROM review_item ORDER BY id") suspend fun reviewItems(): List<ReviewItem>
+    @Query("SELECT * FROM source_app ORDER BY packageName") suspend fun sourceApps(): List<SourceApp>
+    @Query("SELECT * FROM own_card WHERE removed = 0 ORDER BY last4") suspend fun ownCards(): List<OwnCard>
 
     @Query("DELETE FROM expense_tag") suspend fun clearExpenseTags()
     @Query("DELETE FROM review_item") suspend fun clearReviewItems()
@@ -35,6 +39,8 @@ interface BackupDao {
     @Query("DELETE FROM budget_period") suspend fun clearBudgetPeriods()
     @Query("DELETE FROM debt") suspend fun clearDebts()
     @Query("DELETE FROM category") suspend fun clearCategories()
+    @Query("DELETE FROM source_app") suspend fun clearSourceApps()
+    @Query("DELETE FROM own_card") suspend fun clearOwnCards()
 
     @Insert suspend fun insertCategories(items: List<Category>)
     @Insert suspend fun insertExpenses(items: List<Expense>)
@@ -45,4 +51,6 @@ interface BackupDao {
     @Insert suspend fun insertTags(items: List<Tag>)
     @Insert suspend fun insertExpenseTags(items: List<ExpenseTag>)
     @Insert suspend fun insertReviewItems(items: List<ReviewItem>)
+    @Insert suspend fun insertSourceApps(items: List<SourceApp>)
+    @Insert suspend fun insertOwnCards(items: List<OwnCard>)
 }

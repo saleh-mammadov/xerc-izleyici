@@ -14,6 +14,7 @@ object CategoryIds {
 
 object ExpenseSource {
     const val WALLET = "WALLET"
+    const val BANK = "BANK"
     const val CASH = "CASH"
     const val SUBSCRIPTION = "SUBSCRIPTION"
 }
@@ -29,7 +30,38 @@ object ReviewReason {
     const val POSSIBLE_DUPLICATE = "POSSIBLE_DUPLICATE"
     const val NEEDS_AZN = "NEEDS_AZN"
     const val REFUND = "REFUND"
+    const val UNCONFIRMED_BANK = "UNCONFIRMED_BANK"
+    const val OTHER_TRANSFER = "OTHER_TRANSFER"
 }
+
+object ExpenseKind {
+    const val EXPENSE = "EXPENSE"
+    const val OWN_TRANSFER = "OWN_TRANSFER"
+    const val CASH_WITHDRAWAL = "CASH_WITHDRAWAL"
+    const val OTHER_TRANSFER = "OTHER_TRANSFER"
+    const val NOT_EXPENSE = "NOT_EXPENSE"
+    const val INCOMING = "INCOMING"
+}
+
+object SourceState {
+    const val ALLOWED = "ALLOWED"
+    const val DENIED = "DENIED"
+}
+
+/** Initially allowed notification sources: package name to label. */
+val SourceAppSeeds: List<Pair<String, String>> = listOf(
+    "az.kapitalbank.mbanking" to "Birbank",
+    "com.ftfarm.leo" to "Leobank",
+    "com.m10" to "m10",
+    "com.google.android.apps.walletnfcrel" to "Google Wallet",
+    "com.google.android.gms" to "Google Play xidmətləri",
+)
+
+/**
+ * Initially known own cards: none. Cards are learned from bank notifications (the card a payment
+ * was made with) or added in Settings → Bank tətbiqləri.
+ */
+val OwnCardSeeds: List<Pair<String, String>> = emptyList()
 
 object DebtDirection {
     const val LENT = "LENT"

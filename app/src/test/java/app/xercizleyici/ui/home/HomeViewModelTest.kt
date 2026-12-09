@@ -4,6 +4,8 @@ import app.xercizleyici.data.BudgetPeriod
 import app.xercizleyici.data.Category
 import app.xercizleyici.data.CategorySeeds
 import app.xercizleyici.data.repo.DebtTotals
+import app.xercizleyici.data.repo.ExcludedRow
+import app.xercizleyici.data.repo.ExcludedType
 import app.xercizleyici.domain.DateRange
 import app.xercizleyici.settings.AppSettings
 import app.xercizleyici.ui.kit.Period
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -141,6 +144,44 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun listenerDisconnected_notShown_whenServiceBindsDuringWait() = runTest(dispatcher) {
+        val fake = FakeSources(listOf(nov, dec))
+        fake.connected = false
+        val vm = HomeViewModel(fake)
+        backgroundScope.launch(dispatcher) { vm.state.collect {} }
+        fake.connected = true // the system bound the service after the rebind request
+        advanceTimeBy(HomeViewModel.REBIND_WAIT_MS + 100)
+        assertFalse(vm.state.value.listenerDisconnected)
+    }
+
+    @Test
+    fun listenerDisconnected_onlyWhenEnabledButNotBound() = runTest(dispatcher) {
+        val fake = FakeSources(listOf(nov, dec))
+        fake.connected = false
+        val vm = HomeViewModel(fake)
+        backgroundScope.launch(dispatcher) { vm.state.collect {} } // no advanceUntilIdle: the wait must elapse by itself
+        // Cold start: not shown at once; a rebind is requested first.
+        assertFalse(vm.state.value.listenerDisconnected)
+        assertEquals(1, fake.healCalls)
+        advanceTimeBy(HomeViewModel.REBIND_WAIT_MS + 100)
+        assertTrue(vm.state.value.listenerDisconnected)
+        assertFalse(vm.state.value.listenerOff)
+
+        fake.listener = false
+        vm.refreshListener()
+        assertFalse(vm.state.value.listenerDisconnected)
+        assertTrue(vm.state.value.listenerOff)
+    }
+
+    @Test
+    fun excludedRows_reachState() = runTest(dispatcher) {
+        val fake = FakeSources(listOf(nov, dec))
+        val row = ExcludedRow(7, ExcludedType.TRANSFER, 100, "5501 → 5504", 1L)
+        fake.excluded.value = listOf(row)
+        assertEquals(listOf(row), state(fake).excluded)
+    }
+
+    @Test
     fun monthSwitcher_movesBetweenStoredPeriods() = runTest(dispatcher) {
         val fake = FakeSources(listOf(nov, dec))
         fake.totals[nov.range()] = mapOf(1L to 1_000L)
@@ -184,6 +225,9 @@ class HomeViewModelTest {
         val settings = MutableStateFlow(AppSettings(onboardingDone = true))
         val review = MutableStateFlow(0)
         var listener = true
+        var connected = true
+        var healCalls = 0
+        val excluded = MutableStateFlow<List<ExcludedRow>>(emptyList())
 
         override fun today() = this@HomeViewModelTest.today
         override suspend fun ensureCurrentPeriod() = periods.value.lastOrNull()
@@ -199,5 +243,8 @@ class HomeViewModelTest {
         override fun settings() = settings
         override fun reviewCount() = review
         override fun listenerEnabled() = listener
+        override fun listenerConnected() = connected
+        override fun healIfNeeded() { healCalls++ }
+        override fun excluded(range: DateRange): Flow<List<ExcludedRow>> = excluded
     }
 }

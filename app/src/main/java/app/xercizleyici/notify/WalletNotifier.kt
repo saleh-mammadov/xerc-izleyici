@@ -29,6 +29,9 @@ object WalletNotifier {
     /** Tag of expense notifications: ids are expense ids, so the tag keeps them apart from [Notifier] ids. */
     const val TAG_EXPENSE = "expense"
     private const val TAG_PRICE = "price"
+    /** Intent extra that makes [MainActivity] open the "Ödənişi böl" sheet for this expense id. */
+    const val EXTRA_SPLIT_EXPENSE_ID = "split_expense_id"
+    private const val SPLIT_REQUEST_BASE = 0x2000_0000
     private const val PRICE_ID_BASE = 0x1000_0000
     private const val OPEN_APP_REQUEST = 3001
     private const val DAY_MS = 24L * 60 * 60 * 1000
@@ -55,7 +58,7 @@ object WalletNotifier {
                     ),
                     context.getString(R.string.wallet_notif_known_text),
                     silent = true,
-                ) { }
+                ) { b -> b.addAction(0, context.getString(R.string.split_action), splitIntent(context, outcome.expenseId)) }
             } else {
                 val top = topCategories(context, names.keys)
                 post(
@@ -64,9 +67,11 @@ object WalletNotifier {
                     context.getString(R.string.wallet_notif_new_text),
                     silent = false,
                 ) { b ->
-                    top.forEach { id ->
+                    // "Böl" takes the place of the last category button.
+                    top.take(2).forEach { id ->
                         b.addAction(0, names[id].orEmpty(), categoryIntent(context, outcome.expenseId, id))
                     }
+                    b.addAction(0, context.getString(R.string.split_action), splitIntent(context, outcome.expenseId))
                 }
             }
             outcome.priceChange?.let { showPriceChange(context, it) }
@@ -137,6 +142,16 @@ object WalletNotifier {
             .entries.sortedByDescending { it.value }.map { it.key }
         return (used + FALLBACK).distinct().filter { it in valid }.take(3)
     }
+
+    private fun splitIntent(context: Context, expenseId: Long): PendingIntent =
+        Notifier.activityIntent(
+            context,
+            Intent(context, MainActivity::class.java)
+                .setData(Uri.parse("xerc://wallet/split/$expenseId"))
+                .putExtra(EXTRA_SPLIT_EXPENSE_ID, expenseId)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            SPLIT_REQUEST_BASE or expenseNotificationId(expenseId),
+        )
 
     private fun categoryIntent(context: Context, expenseId: Long, categoryId: Long): PendingIntent =
         receiverIntent(

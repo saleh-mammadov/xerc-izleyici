@@ -117,4 +117,13 @@ class WalletParserTest {
 
     @Test fun thousandsWithComma() =
         assertEquals(123400L, WalletParser.parse(raw("Bravo", "1,234 ₼"))?.amountMinor)
+
+    @Test fun balanceLineSkipped() =
+        assertEquals(500L, WalletParser.parse(raw("Alış", "Balans: 150.0 AZN\nMəbləğ: 5.0 AZN"))?.amountMinor)
+
+    @Test fun balanceOnly_noAmount() =
+        assertNull(WalletParser.parse(raw("Hesab", "Balans 50.00 ₼")))
+
+    @Test fun bidiMarksStripped() =
+        assertEquals(100L, WalletParser.parse(raw("‎1 ₼", "x"))?.amountMinor)
 }

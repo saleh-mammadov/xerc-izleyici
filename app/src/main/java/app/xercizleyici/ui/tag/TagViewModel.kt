@@ -59,7 +59,7 @@ class TagViewModel(
             name = name,
             totalMinor = sorted
                 .filter { it.currency == "AZN" && it.status != ExpenseStatus.NEEDS_AZN }
-                .sumOf { it.amountMinor },
+                .sumOf { it.myShareMinor ?: it.amountMinor },
             count = sorted.size,
             rows = sorted.map { e ->
                 TagRow(
